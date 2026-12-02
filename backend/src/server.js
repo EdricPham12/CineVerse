@@ -77,8 +77,11 @@ let db = fs.existsSync(file)
 db.otps ||= [];
 db.paymentAttempts ||= [];
 db.ticketChecks ||= [];
-for (const movie of featuredMovies)
-  if (!db.movies.some((m) => m.id === movie.id)) db.movies.push(movie);
+for (const movie of featuredMovies) {
+  const existing = db.movies.find((m) => m.id === movie.id);
+  if (existing) Object.assign(existing, movie, { published: existing.published });
+  else db.movies.push(movie);
+}
 for (const movie of db.movies)
   if (
     ["m1", "m2", "m3"].includes(movie.id) &&
@@ -821,12 +824,14 @@ http
       let name = new URL(req.url, "http://localhost").pathname;
       if (name === "/") name = "/index.html";
       if (
-        !/^(\/index\.html|\/style\.css|\/(core|navigation|bootstrap)\.js|\/pages\/(catalog|booking|tickets|cinema)\.css|\/pages\/(catalog|booking|auth|tickets|admin|cinema)\.js)$/.test(
+        !/^(\/index\.html|\/style\.css|\/(core|navigation|bootstrap)\.js|\/pages\/(catalog|booking|tickets|cinema)\.css|\/pages\/(catalog|booking|auth|tickets|admin|cinema)\.js|\/assets\/snack-grid\.png)$/.test(
           name,
         )
       )
         throw error(404, "Không tìm thấy");
-      const type = name.endsWith(".js")
+      const type = name.endsWith(".png")
+        ? "image/png"
+        : name.endsWith(".js")
         ? "text/javascript"
         : name.endsWith(".css")
           ? "text/css"

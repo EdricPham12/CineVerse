@@ -52,6 +52,9 @@ test("checkout issues exactly one ticket after signed payment and check-in is on
       assert.match(css.headers.get("content-type"), /text\/css/);
     }
     assert.equal((await fetch(`http://127.0.0.1:${port}/pages/cinema.js`)).status, 200);
+    const snackArt = await fetch(`http://127.0.0.1:${port}/assets/snack-grid.png`);
+    assert.equal(snackArt.status, 200);
+    assert.match(snackArt.headers.get("content-type"), /image\/png/);
     const req = async (p, method = "GET", body, token) => {
       const r = await fetch(base + p, {
         method,
@@ -111,9 +114,9 @@ test("checkout issues exactly one ticket after signed payment and check-in is on
     );
     const movie = (await req("/movies")).data.find((m) => m.id === "now1");
     assert.ok((await req("/movies")).data.length >= 30);
-    assert.equal((await req("/movies")).data.filter((m) => m.comingSoon).length, 12);
+    assert.equal((await req("/movies")).data.filter((m) => m.comingSoon).length, 11);
     assert.equal((await req("/showtimes?movieId=soon1")).data.length, 0);
-    assert.equal((await req("/extras")).data.concessions.length, 3);
+    assert.equal((await req("/extras")).data.concessions.length, 9);
     const show = (await req("/showtimes?movieId=" + movie.id)).data[0];
     assert.ok(show);
     const requests = await Promise.all(

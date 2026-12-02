@@ -66,22 +66,22 @@ async function reviewPage() {
         <div class="review-row"><span>Email</span><strong>${esc(session.user.email)}</strong></div>
         <div class="review-row"><span>Số điện thoại</span><strong>${esc(session.user.phone || "Chưa cập nhật")}</strong></div>
         <div class="review-extras">
-          <h3>Bắp & nước</h3><p>Chọn thêm món để nhận cùng vé tại quầy.</p>
-          ${extras.concessions.map((item) => `<label class="snack-option"><span><strong>${esc(item.name)}</strong><small>${money(item.price)}</small></span><select data-snack="${esc(item.id)}" aria-label="Số lượng ${esc(item.name)}">${Array.from({length:6}, (_, n) => `<option value="${n}">${n}</option>`).join("")}</select></label>`).join("")}
-          <h3>Voucher</h3><p>${extras.vouchers.map((item) => `<span class="voucher-hint">${esc(item.code)} · ${esc(item.label)}</span>`).join(" ")}</p>
-          <div class="voucher-entry"><input id="voucher" placeholder="Nhập mã voucher" aria-label="Mã voucher"><button class="outline" id="apply-voucher">Áp dụng</button></div>
+          <div class="extras-title"><div><h3>Menu bắp nước</h3><p>Chọn món và nhận tại quầy cùng với vé.</p></div><span>TÙY CHỌN</span></div>
+          <div class="snack-grid">${extras.concessions.map((item, index) => `<article class="snack-card"><div class="snack-image" style="background-position:${(index % 3) * 50}% ${Math.floor(index / 3) * 50}%"></div><div class="snack-body"><small>${esc(item.category)}</small><strong>${esc(item.name)}</strong><p>${esc(item.description)}</p><div class="snack-bottom"><b>${money(item.price)}</b><div class="snack-quantity"><button type="button" data-snack-adjust="${esc(item.id)}" data-delta="-1" aria-label="Giảm ${esc(item.name)}">−</button><span data-snack-count="${esc(item.id)}">0</span><button type="button" data-snack-adjust="${esc(item.id)}" data-delta="1" aria-label="Thêm ${esc(item.name)}">+</button></div></div></div></article>`).join("")}</div>
+          <div class="extras-title voucher-title"><div><h3>Ưu đãi của bạn</h3><p>Chọn một voucher phù hợp với đơn hàng.</p></div></div>
+          <div class="voucher-grid">${extras.vouchers.map((item) => `<button type="button" class="voucher-card" data-voucher="${esc(item.code)}"><span class="voucher-icon">%</span><span><strong>${esc(item.code)}</strong><small>${esc(item.label)}</small></span><b>Chọn</b></button>`).join("")}</div>
           <p id="voucher-message" class="voucher-message"></p>
         </div>
       </section>
       <aside class="panel review-panel review-summary"><h2>Thanh toán</h2><div id="quote-lines"></div><div class="review-total"><span>Tổng cộng</span><strong id="quote-total">—</strong></div><p class="muted">Tổng tiền được kiểm tra lại khi chuyển sang VNPay.</p><button class="primary full" id="pay" disabled>Thanh toán qua VNPay</button></aside>
     </div>`);
+  const snackCounts = new Map();
+  let selectedVoucher = "";
   const payload = () => ({
     showtimeId: s.id,
     seatIds: seats.map((item) => item.id),
-    snacks: [...document.querySelectorAll("[data-snack]")]
-      .map((select) => ({ id: select.dataset.snack, quantity: Number(select.value) }))
-      .filter((item) => item.quantity > 0),
-    voucher: $("#voucher").value.trim(),
+    snacks: [...snackCounts].filter(([, quantity]) => quantity > 0).map(([id, quantity]) => ({ id, quantity })),
+    voucher: selectedVoucher,
   });
   const updateQuote = async () => {
     $("#pay").disabled = true;
@@ -98,9 +98,18 @@ async function reviewPage() {
     }
   };
   $("#back").onclick = (e) => { e.preventDefault(); navigate("seats", { preserveSelection: true }); };
-  document.querySelectorAll("[data-snack]").forEach((select) => select.onchange = updateQuote);
-  $("#apply-voucher").onclick = updateQuote;
-  $("#voucher").oninput = () => { $("#pay").disabled = true; $("#voucher-message").textContent = "Nhấn Áp dụng để kiểm tra mã"; };
+  document.querySelectorAll("[data-snack-adjust]").forEach((button) => button.onclick = () => {
+    const id = button.dataset.snackAdjust;
+    const count = Math.max(0, Math.min(5, (snackCounts.get(id) || 0) + Number(button.dataset.delta)));
+    snackCounts.set(id, count);
+    document.querySelector(`[data-snack-count="${id}"]`).textContent = count;
+    updateQuote();
+  });
+  document.querySelectorAll("[data-voucher]").forEach((button) => button.onclick = () => {
+    selectedVoucher = selectedVoucher === button.dataset.voucher ? "" : button.dataset.voucher;
+    document.querySelectorAll("[data-voucher]").forEach((item) => item.classList.toggle("active", item.dataset.voucher === selectedVoucher));
+    updateQuote();
+  });
   $("#pay").onclick = async (e) => {
     const button = e.currentTarget;
     if (!await updateQuote()) return;

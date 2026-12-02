@@ -49,7 +49,7 @@ function toast(e) {
 }
 function layout(content) {
   $("#app").innerHTML =
-    `<header class="top"><nav class="nav shell"><a class="brand" href="#" data-page="home">Cine<span>Verse</span></a><div class="links"><button data-page="home">Phim đang chiếu</button><button data-page="cinema">Rạp & nội quy</button>${session ? `<button data-page="bookings">Vé của tôi</button><details class="account-menu"><summary>Tài khoản</summary><div class="account-popover"><button data-page="settings">Cài đặt</button>${session.user.role === "ADMIN" ? '<button data-page="admin">Quản trị</button>' : ""}<button id="logout">Đăng xuất</button></div></details>` : '<button data-page="login">Đăng nhập</button>'}</div></nav></header><main class="shell">${content}</main><footer class="footer">CineVerse · Phim và lịch chiếu minh họa, không phải suất chiếu thực tế</footer>`;
+    `<header class="top"><nav class="nav shell"><a class="brand" href="#" data-page="home">Cine<span>Verse</span></a><div class="links"><button data-page="home">Phim đang chiếu</button><button data-page="cinema">Rạp & nội quy</button>${session ? `<button data-page="bookings">Vé của tôi</button><details class="account-menu"><summary>Tài khoản</summary><div class="account-popover"><button data-page="settings">Cài đặt</button>${session.user.role === "ADMIN" ? '<button data-page="admin">Quản trị</button>' : ""}<button id="logout">Đăng xuất</button></div></details>` : '<button data-page="login">Đăng nhập</button>'}</div></nav></header><main class="shell">${content}</main><footer class="footer">CineVerse · Chọn phim, đặt vé và tận hưởng buổi chiếu</footer>`;
   document.querySelectorAll("[data-page]").forEach(
     (x) =>
       (x.onclick = (e) => {

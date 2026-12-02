@@ -7,8 +7,8 @@
 
 .home-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(310px, 0.9fr);
-  min-height: 460px;
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 1fr);
+  min-height: 390px;
   margin-top: 32px;
   border: 1px solid var(--line);
   background: #171b22;
@@ -19,7 +19,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: clamp(32px, 5vw, 68px);
+  padding: clamp(30px, 4vw, 52px);
 }
 
 .home-kicker {
@@ -42,7 +42,7 @@
 }
 
 .home-hero h1 {
-  margin: 39px 0 18px;
+  margin: 28px 0 16px;
   color: var(--paper);
   font-family: "Be Vietnam Pro", system-ui, sans-serif;
   font-size: clamp(36px, 4.4vw, 58px);
@@ -97,7 +97,7 @@
   justify-content: space-between;
   width: 100%;
   margin-top: auto;
-  padding-top: 40px;
+  padding-top: 26px;
   color: #848995;
   font-size: 10px;
   font-weight: 700;
@@ -114,7 +114,8 @@
 
 .home-feature {
   position: relative;
-  height: 460px;
+  min-height: 390px;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -127,6 +128,8 @@
 }
 
 .home-feature > img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
@@ -150,7 +153,7 @@
 .home-feature-caption {
   position: absolute;
   z-index: 1;
-  inset: auto 30px 31px;
+  inset: auto 26px 25px;
   display: grid;
   gap: 8px;
   color: white;
@@ -163,16 +166,30 @@
 }
 
 .home-feature-caption strong {
-  max-width: 340px;
+  max-width: 430px;
   font-family: "Be Vietnam Pro", system-ui, sans-serif;
-  font-size: clamp(22px, 2.6vw, 30px);
+  font-size: clamp(21px, 2.2vw, 28px);
   font-weight: 700;
   line-height: 1.35;
 }
 
 .movie-section {
-  padding-top: 66px;
+  padding-top: 50px;
 }
+.hot-section { margin-top: 38px; }
+.hot-head { display: flex; align-items: end; justify-content: space-between; margin-bottom: 17px; }
+.hot-head span { color: #df8a73; font-size: 10px; font-weight: 800; letter-spacing: .15em; }
+.hot-head h2 { margin: 7px 0 0; color: #f3eee3; font-size: 27px; }
+.hot-arrows { display: flex; gap: 7px; }
+.hot-arrows button { width: 35px; height: 35px; color: white; border: 1px solid #62666d; border-radius: 50%; background: #242832; cursor: pointer; }
+.hot-arrows button:hover { background: #d45c49; }
+.hot-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; padding-bottom: 10px; }
+.hot-card { flex: 0 0 162px; min-width: 0; padding: 0; border: 1px solid #343944; background: #171b22; color: white; text-align: left; cursor: pointer; scroll-snap-align: start; }
+.hot-card:hover { border-color: #d45c49; }
+.hot-card img { width: 100%; height: 205px; display: block; object-fit: cover; object-position: center 22%; }
+.hot-card-info { display: grid; gap: 6px; padding: 11px; }
+.hot-card-info b { font-size: 13px; line-height: 1.4; min-height: 36px; }
+.hot-card-info small { color: #b8bac1; font-size: 11px; line-height: 1.4; }
 
 .movie-section-head {
   display: flex;
@@ -217,9 +234,11 @@
 }
 .movie-card[hidden], .movie-empty[hidden] { display: none !important; }
 .movie-tools { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin: 0 0 25px; }
+.movie-inputs { display: flex; gap: 8px; flex-wrap: wrap; }
 .movie-filters { display: flex; flex-wrap: wrap; gap: 7px; }
 .movie-filters button { border: 1px solid #474d5a; background: #171b22; color: #c8cad2; border-radius: 8px; padding: 10px 15px; }
 .movie-filters button.active { background: #d45c49; border-color: #d45c49; color: white; }
+#genre-filter { border: 1px solid #474d5a; border-radius: 8px; background: #171b22; color: white; padding: 10px 13px; }
 #movie-search { width: min(100%, 330px); border: 1px solid #474d5a; border-radius: 8px; background: #171b22; color: white; padding: 10px 13px; }
 .movie-empty { color: #a8adbb; padding: 18px 0; }
 .hot-tag { position: absolute; left: 50%; top: 15px; transform: translateX(-50%); background: #d45c49; color: white; padding: 7px 10px; font-size: 10px; font-weight: 800; letter-spacing: .1em; }
@@ -330,7 +349,9 @@
 
 @media (max-width: 620px) {
   .home-hero { grid-template-columns: 1fr; }
-  .home-feature { height: 280px; }
+  .home-feature { height: 280px; min-height: 280px; }
+  .hot-card { flex-basis: 145px; }
+  .hot-card img { height: 183px; }
   .home-hero h1 { margin-top: 26px; }
   .home-hero-foot { padding-top: 28px; }
   .movie-section { padding-top: 46px; }

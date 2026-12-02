@@ -3,16 +3,21 @@ async function home() {
   const featured = movies.filter((m) => m.poster);
   const lead = featured[0] || movies[0];
   layout(
-    `<div class="home-page"><section class="home-hero"><div class="home-hero-copy"><div class="home-kicker"><span class="home-dot"></span> CineVerse / Lịch chiếu</div><h1>Một tối ở rạp<br>bắt đầu <em>từ đây.</em></h1><p>Chọn phim và suất chiếu phù hợp với buổi tối của bạn.</p><button class="home-hero-action" id="explore">Khám phá phim <span aria-hidden="true">↗</span></button><div class="home-hero-foot">PHIM NỔI BẬT <span>01 / ${String(movies.length).padStart(2, "0")}</span></div></div><div class="home-feature" style="background-color:${esc(lead?.color || "#272b35")}">${lead?.poster ? `<img src="${esc(lead.poster)}" alt="Poster ${esc(lead.title)}" onerror="this.style.display='none'">` : ""}<div class="home-feature-caption"><span>TRÊN MÀN ẢNH</span><strong>${esc(lead?.title || "CineVerse")}</strong></div></div></section><section class="movie-section" id="films"><div class="movie-section-head"><div><div class="home-kicker"><span class="home-dot"></span> Chọn bộ phim của bạn</div><h2>Khám phá phim<span class="movie-count">${String(movies.length).padStart(2, "0")}</span></h2></div><p>Danh sách phim minh họa · chọn nhóm để xem</p></div><div class="movie-grid">${movies.map((m, i) => `<article class="movie-card"><div class="movie-poster" style="background-color:${esc(m.color)}">${m.poster ? `<img src="${esc(m.poster)}" alt="Poster ${esc(m.title)}" loading="lazy" onerror="this.style.display='none'">` : ""}<span class="movie-number">${String(i + 1).padStart(2, "0")}</span><span class="movie-rating">${esc(m.rating)}</span></div><div class="movie-info"><div class="movie-genre">${esc(m.genre)} <span>·</span> ${m.duration} phút</div><h3 title="${esc(m.title)}">${esc(m.title)}</h3><p>${esc(m.description)}</p><button class="movie-action" data-movie="${m.id}">${m.comingSoon ? "Xem thông tin" : "Xem lịch chiếu"} <span aria-hidden="true">↗</span></button></div></article>`).join("")}</div></section></div>`,
+    `<div class="home-page"><section class="home-hero"><div class="home-hero-copy"><div class="home-kicker"><span class="home-dot"></span> CineVerse / Lịch chiếu</div><h1>Hẹn nhau<br><em>ở rạp phim.</em></h1><p>Phim hay, ghế đẹp và bắp nước đã sẵn sàng cho buổi hẹn của bạn.</p><button class="home-hero-action" id="explore">Xem phim đang chiếu <span aria-hidden="true">↗</span></button><div class="home-hero-foot">PHIM NỔI BẬT <span>01 / ${String(featured.length).padStart(2, "0")}</span></div></div><div class="home-feature" style="background-color:${esc(lead?.color || "#272b35")}">${lead?.poster ? `<img src="${esc(lead.poster)}" alt="Poster ${esc(lead.title)}" onerror="this.style.display='none'">` : ""}<div class="home-feature-caption"><span>TRÊN MÀN ẢNH</span><strong>${esc(lead?.title || "CineVerse")}</strong></div></div></section><section class="movie-section" id="films"><div class="movie-section-head"><div><div class="home-kicker"><span class="home-dot"></span> Chọn bộ phim của bạn</div><h2>Danh sách phim<span class="movie-count">${String(movies.length).padStart(2, "0")}</span></h2></div><p>Chọn phim theo lịch chiếu và thể loại yêu thích</p></div><div class="movie-grid">${movies.map((m, i) => `<article class="movie-card"><div class="movie-poster" style="background-color:${esc(m.color || "#242832")}">${m.poster ? `<img src="${esc(m.poster)}" alt="Poster ${esc(m.title)}" loading="lazy" onerror="this.style.display='none'">` : ""}<span class="movie-number">${String(i + 1).padStart(2, "0")}</span><span class="movie-rating">${esc(m.rating)}</span></div><div class="movie-info"><div class="movie-genre">${esc(m.genre)} <span>·</span> ${m.duration} phút</div><h3 title="${esc(m.title)}">${esc(m.title)}</h3><p>${esc(m.description)}</p><button class="movie-action" data-movie="${m.id}">${m.comingSoon ? "Xem thông tin" : "Xem lịch chiếu"} <span aria-hidden="true">↗</span></button></div></article>`).join("")}</div></section></div>`,
   );
   // Tìm phim và lọc danh sách phim hot do CineVerse chọn.
-  const hotIds = new Set(featured.slice(0, 3).map((movie) => movie.id));
+  const hotMovies = featured.filter((movie) => !movie.comingSoon).slice(0, 8);
+  const hotIds = new Set(hotMovies.map((movie) => movie.id));
+  document.querySelector(".home-hero").insertAdjacentHTML("afterend",
+    `<section class="hot-section"><div class="hot-head"><div><span>ĐƯỢC QUAN TÂM</span><h2>Phim nổi bật</h2></div><div class="hot-arrows"><button id="hot-prev" aria-label="Cuộn phim sang trái">←</button><button id="hot-next" aria-label="Cuộn phim sang phải">→</button></div></div><div class="hot-track">${hotMovies.map((movie) => `<button class="hot-card" data-hot-movie="${esc(movie.id)}"><img src="${esc(movie.poster)}" alt="Poster ${esc(movie.title)}" loading="lazy"><span class="hot-card-info"><b>${esc(movie.title)}</b><small>${esc(movie.genre)} · ${esc(movie.rating)}</small></span></button>`).join("")}</div></section>`);
+  document.querySelectorAll("[data-hot-movie]").forEach((button) => button.onclick = () => { activeMovie = button.dataset.hotMovie; navigate("movie"); });
+  const hotTrack = document.querySelector(".hot-track");
+  $("#hot-prev").onclick = () => hotTrack.scrollBy({ left: -520, behavior: "smooth" });
+  $("#hot-next").onclick = () => hotTrack.scrollBy({ left: 520, behavior: "smooth" });
   const cards = [...document.querySelectorAll(".movie-card")];
   document.querySelector(".movie-section-head").insertAdjacentHTML("afterend",
-    `<div class="movie-tools"><div class="movie-filters"><button class="active" data-filter="now">Đang chiếu</button><button data-filter="soon">Sắp chiếu</button><button data-filter="hot">Phim hot</button><button data-filter="all">Tất cả</button></div><input id="movie-search" type="search" placeholder="Tìm tên phim, thể loại..." aria-label="Tìm kiếm phim"></div><p id="movie-empty" class="movie-empty" hidden>Không tìm thấy phim phù hợp.</p>`);
+    `<div class="movie-tools"><div class="movie-filters"><button class="active" data-filter="now">Đang chiếu</button><button data-filter="soon">Sắp chiếu</button><button data-filter="hot">Phim hot</button><button data-filter="all">Tất cả</button></div><div class="movie-inputs"><select id="genre-filter" aria-label="Lọc theo thể loại"><option value="">Mọi thể loại</option>${["Hành động", "Hài", "Kinh dị", "Tình cảm", "Tâm lý", "Hoạt hình", "Gia đình", "Khoa học viễn tưởng"].map((genre) => `<option>${genre}</option>`).join("")}</select><input id="movie-search" type="search" placeholder="Tìm tên phim..." aria-label="Tìm kiếm phim"></div></div><p id="movie-empty" class="movie-empty" hidden>Không tìm thấy phim phù hợp.</p>`);
   cards.forEach((card, index) => {
-    if (!movies[index].poster)
-      card.querySelector(".movie-poster").insertAdjacentHTML("afterbegin", `<div class="poster-fallback"><span>CINEVERSE / PHIM MINH HỌA</span><strong>${esc(movies[index].title)}</strong><small>${esc(movies[index].genre)}</small></div>`);
     if (movies[index].comingSoon)
       card.querySelector(".movie-poster").insertAdjacentHTML("beforeend", '<span class="soon-tag">SẮP CHIẾU</span>');
     if (hotIds.has(movies[index].id))
@@ -25,13 +30,15 @@ async function home() {
     let count = 0;
     cards.forEach((card, index) => {
       const movie = movies[index];
-      const visible = (selectedFilter === "all" || (selectedFilter === "hot" && hotIds.has(movie.id)) || (selectedFilter === "now" && !movie.comingSoon) || (selectedFilter === "soon" && movie.comingSoon)) && normalize(`${movie.title} ${movie.genre}`).includes(query);
+      const genre = normalize($("#genre-filter").value);
+      const visible = (selectedFilter === "all" || (selectedFilter === "hot" && hotIds.has(movie.id)) || (selectedFilter === "now" && !movie.comingSoon) || (selectedFilter === "soon" && movie.comingSoon)) && normalize(`${movie.title} ${movie.genre}`).includes(query) && normalize(movie.genre).includes(genre);
       card.hidden = !visible;
       if (visible) count++;
     });
     $("#movie-empty").hidden = count > 0;
   };
   $("#movie-search").oninput = filterMovies;
+  $("#genre-filter").onchange = filterMovies;
   document.querySelectorAll("[data-filter]").forEach((button) => button.onclick = () => {
     selectedFilter = button.dataset.filter;
     document.querySelectorAll("[data-filter]").forEach((item) => item.classList.toggle("active", item === button));

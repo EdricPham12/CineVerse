@@ -113,7 +113,8 @@ test("checkout issues exactly one ticket after signed payment and check-in is on
       true,
     );
     const movie = (await req("/movies")).data.find((m) => m.id === "now1");
-    assert.ok((await req("/movies")).data.length >= 30);
+    assert.equal((await req("/movies")).data.length, 30);
+    assert.ok((await req("/movies")).data.every((m) => m.poster));
     assert.equal((await req("/movies")).data.filter((m) => m.comingSoon).length, 11);
     assert.equal((await req("/showtimes?movieId=soon1")).data.length, 0);
     assert.equal((await req("/extras")).data.concessions.length, 9);

@@ -82,6 +82,11 @@ for (const movie of featuredMovies) {
   if (existing) Object.assign(existing, movie, { published: existing.published });
   else db.movies.push(movie);
 }
+// Ẩn phim đã rời danh sách biên tập; giữ bản ghi cũ để vé đã mua vẫn xem được.
+const activeCatalogIds = new Set(featuredMovies.map((movie) => movie.id));
+for (const movie of db.movies)
+  if (/^(now|soon)\d+$/.test(movie.id) && !activeCatalogIds.has(movie.id))
+    movie.published = false;
 for (const movie of db.movies)
   if (
     ["m1", "m2", "m3"].includes(movie.id) &&

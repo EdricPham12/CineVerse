@@ -3,6 +3,7 @@ async function navigate(p, options = {}) {
   clearInterval(timer);
   try {
     if (p === "home") return await home();
+    if (p === "cinema") return cinemaPage();
     if (p === "movie") return await moviePage();
     if (p === "seats") return await seatPage(options.preserveSelection);
     if (p === "review") return await reviewPage();

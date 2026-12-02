@@ -8,6 +8,8 @@ Website đặt vé xem phim mẫu. Frontend và backend tách riêng; mã chia t
 - `frontend/public/pages/booking.js`: chọn ghế, xem lại đơn và chuyển đến VNPay.
 - `frontend/public/pages/auth.js`: đăng ký, đăng nhập, xác minh email và cài đặt.
 - `frontend/public/pages/tickets.js`: lịch sử, vé điện tử nền trắng, mã vạch.
+- `frontend/public/pages/cinema.js`: thông tin rạp và nội quy mẫu.
+- `backend/src/features/booking/extras.js`: bắp nước, voucher và tính tổng tiền.
 - `frontend/public/pages/*.css`: kiểu giao diện riêng cho phim, đặt vé và vé điện tử.
 - `frontend/public/pages/admin.js`: phim, suất chiếu, kiểm vé tại quầy.
 - `backend/src/features/auth/otp.js`: mã OTP qua Gmail.
@@ -47,6 +49,8 @@ Phiên đăng nhập được giữ trong phiên trình duyệt hiện tại; m�
 4. Server tính tiền, tạo URL có chữ ký. Vé chỉ phát hành sau callback VNPay hợp lệ, đúng số tiền, mã giao dịch và trạng thái thành công. Callback lặp không phát hành thêm vé.
 
 Khách chọn ghế rồi xem lại phim, suất chiếu, thông tin người đặt và tổng tiền. Chỉ khi bấm **Thanh toán qua VNPay** ở màn hình xem lại, server mới tạo đơn chờ thanh toán.
+
+Trang phim có tìm kiếm, lọc phim hot do CineVerse chọn và 30 phim minh họa, chia **Đang chiếu** và **Sắp chiếu**. Phim sắp chiếu chưa có suất để đặt. Tại bước xem lại đơn, khách có thể thêm bắp nước và nhập voucher mẫu `CINE10` hoặc `COMBO20`. Backend kiểm tra mã và tính lại tổng tiền trước khi tạo URL VNPay. Bắp nước và mức giảm được lưu trong đơn và hiển thị trên vé. Trang **Rạp & nội quy** là nội dung mẫu; địa chỉ rạp chưa được cấu hình.
 
 `localhost` không nhận IPN qua Internet. Để thử sandbox cần URL HTTPS công khai hoặc đường hầm phát triển. Nếu tiền đã thu nhưng callback đến sau khi suất/ghế hết hiệu lực, đơn chuyển `PAYMENT_REVIEW`; nhân viên phải hỗ trợ hoặc hoàn tiền thủ công.
 

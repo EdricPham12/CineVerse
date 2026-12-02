@@ -1,0 +1,14 @@
+.cinema-page { padding: 44px 0 70px; }
+.cinema-page h1 { max-width: 760px; margin: 12px 0 15px; font-size: clamp(32px, 5vw, 52px); line-height: 1.25; }
+.cinema-intro { max-width: 680px; color: #aeb4c0; line-height: 1.8; }
+.cinema-info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 36px 0 55px; }
+.cinema-info article { padding: 25px; border: 1px solid #343b49; background: #171c29; border-radius: 14px; }
+.cinema-info article > span { color: #f1ba59; font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+.cinema-info h2 { font-size: 19px; margin: 17px 0 9px; }
+.cinema-info p { color: #abb2c0; font-size: 13px; line-height: 1.8; margin: 0; }
+.cinema-rules { display: grid; grid-template-columns: 260px 1fr; gap: 32px; border-top: 1px solid #343b49; padding-top: 33px; }
+.cinema-rules h2 { margin: 10px 0; font-size: 27px; }
+.cinema-rules ol { margin: 0; padding-left: 26px; color: #d8dce4; line-height: 1.9; }
+.cinema-rules li { padding: 0 0 13px 8px; }
+.cinema-rules li::marker { color: #f1ba59; font-weight: 700; }
+@media (max-width: 800px) { .cinema-info { grid-template-columns: 1fr; } .cinema-rules { grid-template-columns: 1fr; } }

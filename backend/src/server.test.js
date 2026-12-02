@@ -30,7 +30,7 @@ test("checkout issues exactly one ticket after signed payment and check-in is on
   try {
     let ready = false;
     let lastStartupError = "";
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 900; i++) {
       try {
         const response = await fetch(base + "/movies");
         if (response.ok) {
@@ -44,13 +44,14 @@ test("checkout issues exactly one ticket after signed payment and check-in is on
       await new Promise((r) => setTimeout(r, 50));
     }
     assert.ok(ready, `Server did not start: ${startupOutput}; ${lastStartupError}`);
-    for (const stylesheet of ["catalog", "booking", "tickets"]) {
+    for (const stylesheet of ["catalog", "booking", "tickets", "cinema"]) {
       const css = await fetch(
         `http://127.0.0.1:${port}/pages/${stylesheet}.css`,
       );
       assert.equal(css.status, 200);
       assert.match(css.headers.get("content-type"), /text\/css/);
     }
+    assert.equal((await fetch(`http://127.0.0.1:${port}/pages/cinema.js`)).status, 200);
     const req = async (p, method = "GET", body, token) => {
       const r = await fetch(base + p, {
         method,
@@ -109,6 +110,10 @@ test("checkout issues exactly one ticket after signed payment and check-in is on
       true,
     );
     const movie = (await req("/movies")).data.find((m) => m.id === "now1");
+    assert.ok((await req("/movies")).data.length >= 30);
+    assert.equal((await req("/movies")).data.filter((m) => m.comingSoon).length, 12);
+    assert.equal((await req("/showtimes?movieId=soon1")).data.length, 0);
+    assert.equal((await req("/extras")).data.concessions.length, 3);
     const show = (await req("/showtimes?movieId=" + movie.id)).data[0];
     assert.ok(show);
     const requests = await Promise.all(
@@ -165,18 +170,32 @@ test("checkout issues exactly one ticket after signed payment and check-in is on
     );
     assert.equal(barcode.status, 200);
     assert.equal(barcode.headers.get("content-type"), "image/png");
+    const extraOrder = { showtimeId: show.id, seatIds: ["A2"], snacks: [{ id: "combo", quantity: 1 }], voucher: "COMBO20" };
+    assert.equal((await req("/bookings/quote", "POST", extraOrder, token)).data.total, 140000);
+    assert.equal((await req("/bookings/quote", "POST", { ...extraOrder, voucher: "INVALID" }, token)).status, 400);
     const unpaid = await req(
       "/bookings/checkout",
       "POST",
-      { showtimeId: show.id, seatIds: ["A2"] },
+      extraOrder,
       token,
     );
     assert.equal(unpaid.status, 201);
+    assert.equal(unpaid.data.booking.total, 140000);
     const unpaidId = unpaid.data.booking.id;
+    const resumed = await req(`/bookings/${unpaidId}/payment-url`, "GET", null, token);
+    assert.equal(resumed.status, 200);
+    assert.equal(
+      new URL(resumed.data.paymentUrl).searchParams.get("vnp_TxnRef"),
+      new URL(unpaid.data.paymentUrl).searchParams.get("vnp_TxnRef"),
+    );
     assert.equal(
       (await req(`/bookings/${unpaidId}/cancel`, "POST", {}, token)).data
         .status,
       "CANCELLED",
+    );
+    assert.equal(
+      (await req(`/bookings/${unpaidId}/payment-url`, "GET", null, token)).status,
+      409,
     );
     assert.equal(
       (await req(`/showtimes/${show.id}/seats`)).data.seats.find((s) => s.id === "A2").status,

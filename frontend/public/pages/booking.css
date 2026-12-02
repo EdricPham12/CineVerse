@@ -78,6 +78,20 @@
 .review-panel > .muted {
   font-size: 13px;
 }
+.review-extras { grid-column: 1 / -1; margin-top: 27px; padding-top: 20px; border-top: 1px solid #394252; }
+.review-extras h3 { margin: 18px 0 5px; font-size: 17px; }
+.review-extras > p { margin: 0 0 14px; color: #a8adbb; font-size: 12px; line-height: 1.6; }
+.snack-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid #343a48; }
+.snack-option span { display: grid; gap: 3px; }
+.snack-option strong { font-size: 13px; }
+.snack-option small { color: #abb3c0; }
+.snack-option select, .voucher-entry input { border: 1px solid #4b5566; border-radius: 8px; background: #101520; color: white; padding: 9px 11px; }
+.snack-option select { width: 75px; }
+.voucher-hint { display: block; padding: 3px 0; }
+.voucher-entry { display: flex; gap: 8px; }
+.voucher-entry input { min-width: 0; flex: 1; }
+.voucher-message { min-height: 20px; color: #f1ba59 !important; margin: 8px 0 !important; }
+.review-summary { align-self: start; position: sticky; top: 95px; }
 
 @media (max-width: 550px) {
   .review-panel:first-child { grid-template-columns: 1fr; }

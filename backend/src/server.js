@@ -7,6 +7,7 @@ import QRCode from "qrcode";
 import bwipjs from "bwip-js";
 import { featuredMovies } from "./catalog.js";
 import { sendOtp } from "./features/auth/otp.js";
+import { concessions, vouchers, priceOrder } from "./features/booking/extras.js";
 import {
   vnpDate,
   vnpQuery,
@@ -105,6 +106,7 @@ if (!db.showtimes.length && process.env.NO_SEED_SHOWTIMES !== "1") {
 }
 if (process.env.NO_SEED_SHOWTIMES !== "1")
   for (const movie of featuredMovies) {
+    if (movie.comingSoon) continue;
     if (
       db.showtimes.some(
         (s) => s.movieId === movie.id && new Date(s.startAt) > new Date(),
@@ -200,6 +202,7 @@ const publicMovie = (m) => ({
   description: m.description,
   color: m.color,
   poster: m.poster || "",
+  comingSoon: m.comingSoon === true,
 });
 const bookingView = (b) => ({
   ...b,
@@ -241,6 +244,26 @@ const statusFor = (showtimeId, seat) => {
 };
 const configured = () => vnpConfigured(process.env);
 const mailCode = (user) => sendOtp(db, persist, user, process.env);
+// Tiếp tục thanh toán dùng lại mã giao dịch và hạn thanh toán của đơn cũ.
+const paymentUrlFor = (b, ref, req) => {
+  const fields = {
+    vnp_Version: "2.1.0",
+    vnp_Command: "pay",
+    vnp_TmnCode: process.env.VNP_TMN_CODE,
+    vnp_Amount: String(b.total * 100),
+    vnp_CurrCode: "VND",
+    vnp_TxnRef: ref,
+    vnp_OrderInfo: `CineVerse ${b.id.slice(0, 8)}`,
+    vnp_OrderType: "other",
+    vnp_Locale: "vn",
+    vnp_ReturnUrl: `${process.env.PUBLIC_BASE_URL.replace(/\/$/, "")}/api/payment/vnpay-return`,
+    vnp_IpAddr: req.socket.remoteAddress?.replace("::ffff:", "") || "127.0.0.1",
+    vnp_CreateDate: vnpDate(new Date(b.createdAt)),
+    vnp_ExpireDate: vnpDate(new Date(b.expiresAt)),
+  };
+  const gateway = process.env.VNP_PAYMENT_URL || "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+  return `${gateway}?${vnpQuery(fields)}&vnp_SecureHash=${vnpHash(fields, process.env.VNP_HASH_SECRET)}`;
+};
 const paymentResult = async (values) =>
   serial(async () => {
     const hash = values.vnp_SecureHash;
@@ -309,6 +332,8 @@ const route = async (req, res) => {
       vnpay: configured(),
       email: !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD),
     });
+  if (method === "GET" && p === "/api/extras")
+    return json(res, 200, { concessions, vouchers });
   const qrMatch = p.match(/^\/api\/tickets\/([^/]+)\/qr$/);
   if (method === "GET" && qrMatch) {
     const u = auth(req),
@@ -442,6 +467,20 @@ const route = async (req, res) => {
     persist();
     return json(res, 200, cleanUser(u));
   }
+  if (method === "POST" && p === "/api/bookings/quote") {
+    auth(req);
+    const v = await read(req);
+    const show = db.showtimes.find((x) => x.id === v.showtimeId);
+    if (!show || new Date(show.startAt) <= new Date())
+      throw error(409, "Suất chiếu không còn hiệu lực");
+    if (!Array.isArray(v.seatIds) || v.seatIds.length < 1 || v.seatIds.length > 6 ||
+        new Set(v.seatIds).size !== v.seatIds.length || v.seatIds.some((id) => !seats.includes(id)))
+      throw error(400, "Ghế không hợp lệ");
+    expire();
+    if (v.seatIds.some((id) => statusFor(show.id, id) !== "AVAILABLE"))
+      throw error(409, "Ghế đã được người khác chọn");
+    return json(res, 200, priceOrder(show, v.seatIds, v.snacks, v.voucher));
+  }
   if (method === "POST" && p === "/api/bookings/checkout")
     return serial(async () => {
       const u = auth(req);
@@ -465,6 +504,7 @@ const route = async (req, res) => {
         throw error(400, "Chọn từ 1 đến 6 ghế hợp lệ");
       if (ids.some((id) => statusFor(s.id, id) !== "AVAILABLE"))
         throw error(409, "Ghế đã được người khác chọn");
+      const pricing = priceOrder(s, ids, v.snacks, v.voucher);
       const now = new Date(),
         expiry = new Date(
           Math.min(now.getTime() + 10 * 60000, new Date(s.startAt).getTime()),
@@ -479,38 +519,11 @@ const route = async (req, res) => {
         room: s.room,
         startAt: s.startAt,
         seatIds: [...ids].sort(),
-        items: ids.map((id) => ({
-          seat: id,
-          unitPrice: Math.round(s.basePrice * (id[0] === "E" ? 1.4 : 1)),
-        })),
-        total: ids.reduce(
-          (n, id) => n + Math.round(s.basePrice * (id[0] === "E" ? 1.4 : 1)),
-          0,
-        ),
+        ...pricing,
         status: "AWAITING_PAYMENT",
         createdAt: now.toISOString(),
         expiresAt: expiry.toISOString(),
       };
-      const fields = {
-        vnp_Version: "2.1.0",
-        vnp_Command: "pay",
-        vnp_TmnCode: process.env.VNP_TMN_CODE,
-        vnp_Amount: String(b.total * 100),
-        vnp_CurrCode: "VND",
-        vnp_TxnRef: ref,
-        vnp_OrderInfo: `CineVerse ${b.id.slice(0, 8)}`,
-        vnp_OrderType: "other",
-        vnp_Locale: "vn",
-        vnp_ReturnUrl: `${process.env.PUBLIC_BASE_URL.replace(/\/$/, "")}/api/payment/vnpay-return`,
-        vnp_IpAddr:
-          req.socket.remoteAddress?.replace("::ffff:", "") || "127.0.0.1",
-        vnp_CreateDate: vnpDate(now),
-        vnp_ExpireDate: vnpDate(expiry),
-      };
-      const signed = vnpQuery(fields),
-        gateway =
-          process.env.VNP_PAYMENT_URL ||
-          "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
       db.bookings.push(b);
       db.paymentAttempts.push({
         ref,
@@ -521,7 +534,7 @@ const route = async (req, res) => {
       persist();
       return json(res, 201, {
         booking: bookingView(b),
-        paymentUrl: `${gateway}?${signed}&vnp_SecureHash=${vnpHash(fields, process.env.VNP_HASH_SECRET)}`,
+        paymentUrl: paymentUrlFor(b, ref, req),
       });
     });
   if (
@@ -672,6 +685,18 @@ const route = async (req, res) => {
         .map(bookingView),
     );
   }
+  const paymentLink = p.match(/^\/api\/bookings\/([^/]+)\/payment-url$/);
+  if (method === "GET" && paymentLink) {
+    const u = auth(req);
+    const b = db.bookings.find((x) => x.id === paymentLink[1] && x.userId === u.id);
+    if (!b) throw error(404, "Không tìm thấy đơn đặt vé");
+    expire();
+    if (b.status !== "AWAITING_PAYMENT" || !configured())
+      throw error(409, "Đơn không còn chờ thanh toán");
+    const attempt = db.paymentAttempts.find((a) => a.bookingId === b.id && a.status === "PENDING");
+    if (!attempt) throw error(409, "Giao dịch không còn hiệu lực");
+    return json(res, 200, { paymentUrl: paymentUrlFor(b, attempt.ref, req) });
+  }
   const match = p.match(/^\/api\/bookings\/([^/]+)(?:\/(confirm|cancel))?$/);
   if (match) {
     const u = auth(req),
@@ -796,7 +821,7 @@ http
       let name = new URL(req.url, "http://localhost").pathname;
       if (name === "/") name = "/index.html";
       if (
-        !/^(\/index\.html|\/style\.css|\/(core|navigation|bootstrap)\.js|\/pages\/(catalog|booking|tickets)\.css|\/pages\/(catalog|booking|auth|tickets|admin)\.js)$/.test(
+        !/^(\/index\.html|\/style\.css|\/(core|navigation|bootstrap)\.js|\/pages\/(catalog|booking|tickets|cinema)\.css|\/pages\/(catalog|booking|auth|tickets|admin|cinema)\.js)$/.test(
           name,
         )
       )

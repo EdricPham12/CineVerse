@@ -79,6 +79,13 @@ a {
 .ghost:hover {
   color: white;
 }
+.account-menu { position: relative; }
+.account-menu summary { list-style: none; cursor: pointer; color: #f3ca76; padding: 11px 13px; }
+.account-menu summary::-webkit-details-marker { display: none; }
+.account-menu summary::after { content: " ▾"; }
+.account-popover { position: absolute; right: 0; top: 100%; z-index: 10; min-width: 160px; padding: 7px; border: 1px solid #3b4352; border-radius: 10px; background: #202634; box-shadow: 0 12px 30px #0007; }
+.account-popover button { display: block; width: 100%; text-align: left; }
+.account-popover button:hover { background: #333b4c; }
 .primary {
   border: 0;
   background: #efb448;

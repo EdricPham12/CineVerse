@@ -46,35 +46,69 @@ async function seatPage(preserveSelection = false) {
   };
 }
 
-// Xem lại đơn: chỉ tạo yêu cầu VNPay sau khi khách xác nhận thông tin.
+// Xem lại đơn: chọn bắp nước, áp voucher và xem giá do backend tính.
 async function reviewPage() {
   if (!seatData || !selected.size) return navigate("seats");
   if (!session) return navigate("login");
   const s = seatData.showtime;
   const m = movies.find((movie) => movie.id === s.movieId);
-  const items = seatData.seats.filter((seat) => selected.has(seat.id));
-  const total = items.reduce((sum, item) => sum + item.price, 0);
-  layout(
-    `<a class="back" href="#" id="back">← Đổi ghế</a><div class="review-heading"><div class="eyebrow">Bước cuối trước thanh toán</div><h1>Kiểm tra đơn đặt vé</h1><p>Kiểm tra thông tin bên dưới trước khi chuyển sang VNPay.</p></div><div class="two"><section class="panel review-panel"><h2>${esc(m?.title || "Phim")}</h2><div class="review-row"><span>Suất chiếu</span><strong>${date(s.startAt)}</strong></div><div class="review-row"><span>Phòng chiếu</span><strong>${esc(s.room)}</strong></div><div class="review-row"><span>Ghế</span><strong>${items.map((item) => esc(item.id)).join(", ")}</strong></div><div class="review-row"><span>Người đặt</span><strong>${esc(session.user.name)}</strong></div><div class="review-row"><span>Email nhận mã xác minh</span><strong>${esc(session.user.email)}</strong></div><div class="review-row"><span>Số điện thoại</span><strong>${esc(session.user.phone || "Chưa cập nhật")}</strong></div></section><aside class="panel review-panel"><h2>Chi tiết thanh toán</h2>${items.map((item) => `<div class="review-row"><span>Ghế ${esc(item.id)} · ${item.type === "VIP" ? "VIP" : "Thường"}</span><strong>${money(item.price)}</strong></div>`).join("")}<div class="review-total"><span>Tổng cộng</span><strong>${money(total)}</strong></div><p class="muted">Chỉ phát hành vé khi VNPay xác nhận thanh toán thành công. Ghế sẽ được kiểm tra lại khi bạn bấm thanh toán.</p><button class="primary full" id="pay">Thanh toán qua VNPay</button></aside></div>`,
-  );
-  $("#back").onclick = (e) => {
-    e.preventDefault();
-    navigate("seats", { preserveSelection: true });
-  };
-  $("#pay").onclick = async (e) => {
-    const button = e.currentTarget;
-    button.disabled = true;
-    button.textContent = "Đang chuyển đến VNPay...";
+  const extras = await api("/extras");
+  const seats = seatData.seats.filter((seat) => selected.has(seat.id));
+  layout(`
+    <a class="back" href="#" id="back">← Đổi ghế</a>
+    <div class="review-heading"><div class="eyebrow">Bước cuối trước thanh toán</div><h1>Kiểm tra đơn đặt vé</h1><p>Chọn bắp nước, thêm voucher rồi xem lại tổng tiền.</p></div>
+    <div class="two">
+      <section class="panel review-panel">
+        <h2>${esc(m?.title || "Phim")}</h2>
+        <div class="review-row"><span>Suất chiếu</span><strong>${date(s.startAt)}</strong></div>
+        <div class="review-row"><span>Phòng / ghế</span><strong>${esc(s.room)} · ${seats.map((item) => esc(item.id)).join(", ")}</strong></div>
+        <div class="review-row"><span>Người đặt</span><strong>${esc(session.user.name)}</strong></div>
+        <div class="review-row"><span>Email</span><strong>${esc(session.user.email)}</strong></div>
+        <div class="review-row"><span>Số điện thoại</span><strong>${esc(session.user.phone || "Chưa cập nhật")}</strong></div>
+        <div class="review-extras">
+          <h3>Bắp & nước</h3><p>Chọn thêm món để nhận cùng vé tại quầy.</p>
+          ${extras.concessions.map((item) => `<label class="snack-option"><span><strong>${esc(item.name)}</strong><small>${money(item.price)}</small></span><select data-snack="${esc(item.id)}" aria-label="Số lượng ${esc(item.name)}">${Array.from({length:6}, (_, n) => `<option value="${n}">${n}</option>`).join("")}</select></label>`).join("")}
+          <h3>Voucher</h3><p>${extras.vouchers.map((item) => `<span class="voucher-hint">${esc(item.code)} · ${esc(item.label)}</span>`).join(" ")}</p>
+          <div class="voucher-entry"><input id="voucher" placeholder="Nhập mã voucher" aria-label="Mã voucher"><button class="outline" id="apply-voucher">Áp dụng</button></div>
+          <p id="voucher-message" class="voucher-message"></p>
+        </div>
+      </section>
+      <aside class="panel review-panel review-summary"><h2>Thanh toán</h2><div id="quote-lines"></div><div class="review-total"><span>Tổng cộng</span><strong id="quote-total">—</strong></div><p class="muted">Tổng tiền được kiểm tra lại khi chuyển sang VNPay.</p><button class="primary full" id="pay" disabled>Thanh toán qua VNPay</button></aside>
+    </div>`);
+  const payload = () => ({
+    showtimeId: s.id,
+    seatIds: seats.map((item) => item.id),
+    snacks: [...document.querySelectorAll("[data-snack]")]
+      .map((select) => ({ id: select.dataset.snack, quantity: Number(select.value) }))
+      .filter((item) => item.quantity > 0),
+    voucher: $("#voucher").value.trim(),
+  });
+  const updateQuote = async () => {
+    $("#pay").disabled = true;
     try {
-      const result = await api("/bookings/checkout", {
-        method: "POST",
-        body: JSON.stringify({ showtimeId: s.id, seatIds: items.map((item) => item.id) }),
-      });
-      location.href = result.paymentUrl;
+      const quote = await api("/bookings/quote", { method: "POST", body: JSON.stringify(payload()) });
+      $("#quote-lines").innerHTML = `<div class="review-row"><span>Vé (${seats.length})</span><strong>${money(quote.seatTotal)}</strong></div>${quote.snackTotal ? `<div class="review-row"><span>Bắp nước</span><strong>${money(quote.snackTotal)}</strong></div>` : ""}${quote.discount ? `<div class="review-row"><span>Voucher ${esc(quote.voucher)}</span><strong>−${money(quote.discount)}</strong></div>` : ""}`;
+      $("#quote-total").textContent = money(quote.total);
+      $("#voucher-message").textContent = quote.voucher ? `Đã áp dụng ${quote.voucher}` : "";
+      $("#pay").disabled = false;
+      return true;
     } catch (err) {
-      toast(err);
-      button.disabled = false;
-      button.textContent = "Thanh toán qua VNPay";
+      $("#voucher-message").textContent = err.message;
+      return false;
     }
   };
+  $("#back").onclick = (e) => { e.preventDefault(); navigate("seats", { preserveSelection: true }); };
+  document.querySelectorAll("[data-snack]").forEach((select) => select.onchange = updateQuote);
+  $("#apply-voucher").onclick = updateQuote;
+  $("#voucher").oninput = () => { $("#pay").disabled = true; $("#voucher-message").textContent = "Nhấn Áp dụng để kiểm tra mã"; };
+  $("#pay").onclick = async (e) => {
+    const button = e.currentTarget;
+    if (!await updateQuote()) return;
+    button.disabled = true;
+    try {
+      const result = await api("/bookings/checkout", { method: "POST", body: JSON.stringify(payload()) });
+      location.href = result.paymentUrl;
+    } catch (err) { toast(err); button.disabled = false; }
+  };
+  await updateQuote();
 }

@@ -3,8 +3,41 @@ async function home() {
   const featured = movies.filter((m) => m.poster);
   const lead = featured[0] || movies[0];
   layout(
-    `<div class="home-page"><section class="home-hero"><div class="home-hero-copy"><div class="home-kicker"><span class="home-dot"></span> CineVerse / Lịch chiếu</div><h1>Một tối ở rạp<br>bắt đầu <em>từ đây.</em></h1><p>Chọn phim và suất chiếu phù hợp với buổi tối của bạn.</p><button class="home-hero-action" id="explore">Khám phá phim <span aria-hidden="true">↗</span></button><div class="home-hero-foot">PHIM NỔI BẬT <span>01 / ${String(movies.length).padStart(2, "0")}</span></div></div><div class="home-feature" style="background-color:${esc(lead?.color || "#272b35")}">${lead?.poster ? `<img src="${esc(lead.poster)}" alt="Poster ${esc(lead.title)}" onerror="this.style.display='none'">` : ""}<div class="home-feature-caption"><span>TRÊN MÀN ẢNH</span><strong>${esc(lead?.title || "CineVerse")}</strong></div></div></section><section class="movie-section" id="films"><div class="movie-section-head"><div><div class="home-kicker"><span class="home-dot"></span> Chọn bộ phim của bạn</div><h2>Phim đang chiếu<span class="movie-count">${String(movies.length).padStart(2, "0")}</span></h2></div><p>Danh sách phim và lịch chiếu minh họa</p></div><div class="movie-grid">${movies.map((m, i) => `<article class="movie-card"><div class="movie-poster" style="background-color:${esc(m.color)}">${m.poster ? `<img src="${esc(m.poster)}" alt="Poster ${esc(m.title)}" loading="lazy" onerror="this.style.display='none'">` : ""}<span class="movie-number">${String(i + 1).padStart(2, "0")}</span><span class="movie-rating">${esc(m.rating)}</span></div><div class="movie-info"><div class="movie-genre">${esc(m.genre)} <span>·</span> ${m.duration} phút</div><h3 title="${esc(m.title)}">${esc(m.title)}</h3><p>${esc(m.description)}</p><button class="movie-action" data-movie="${m.id}">Xem lịch chiếu <span aria-hidden="true">↗</span></button></div></article>`).join("")}</div></section></div>`,
+    `<div class="home-page"><section class="home-hero"><div class="home-hero-copy"><div class="home-kicker"><span class="home-dot"></span> CineVerse / Lịch chiếu</div><h1>Một tối ở rạp<br>bắt đầu <em>từ đây.</em></h1><p>Chọn phim và suất chiếu phù hợp với buổi tối của bạn.</p><button class="home-hero-action" id="explore">Khám phá phim <span aria-hidden="true">↗</span></button><div class="home-hero-foot">PHIM NỔI BẬT <span>01 / ${String(movies.length).padStart(2, "0")}</span></div></div><div class="home-feature" style="background-color:${esc(lead?.color || "#272b35")}">${lead?.poster ? `<img src="${esc(lead.poster)}" alt="Poster ${esc(lead.title)}" onerror="this.style.display='none'">` : ""}<div class="home-feature-caption"><span>TRÊN MÀN ẢNH</span><strong>${esc(lead?.title || "CineVerse")}</strong></div></div></section><section class="movie-section" id="films"><div class="movie-section-head"><div><div class="home-kicker"><span class="home-dot"></span> Chọn bộ phim của bạn</div><h2>Khám phá phim<span class="movie-count">${String(movies.length).padStart(2, "0")}</span></h2></div><p>Danh sách phim minh họa · chọn nhóm để xem</p></div><div class="movie-grid">${movies.map((m, i) => `<article class="movie-card"><div class="movie-poster" style="background-color:${esc(m.color)}">${m.poster ? `<img src="${esc(m.poster)}" alt="Poster ${esc(m.title)}" loading="lazy" onerror="this.style.display='none'">` : ""}<span class="movie-number">${String(i + 1).padStart(2, "0")}</span><span class="movie-rating">${esc(m.rating)}</span></div><div class="movie-info"><div class="movie-genre">${esc(m.genre)} <span>·</span> ${m.duration} phút</div><h3 title="${esc(m.title)}">${esc(m.title)}</h3><p>${esc(m.description)}</p><button class="movie-action" data-movie="${m.id}">${m.comingSoon ? "Xem thông tin" : "Xem lịch chiếu"} <span aria-hidden="true">↗</span></button></div></article>`).join("")}</div></section></div>`,
   );
+  // Tìm phim và lọc danh sách phim hot do CineVerse chọn.
+  const hotIds = new Set(featured.slice(0, 3).map((movie) => movie.id));
+  const cards = [...document.querySelectorAll(".movie-card")];
+  document.querySelector(".movie-section-head").insertAdjacentHTML("afterend",
+    `<div class="movie-tools"><div class="movie-filters"><button class="active" data-filter="now">Đang chiếu</button><button data-filter="soon">Sắp chiếu</button><button data-filter="hot">Phim hot</button><button data-filter="all">Tất cả</button></div><input id="movie-search" type="search" placeholder="Tìm tên phim, thể loại..." aria-label="Tìm kiếm phim"></div><p id="movie-empty" class="movie-empty" hidden>Không tìm thấy phim phù hợp.</p>`);
+  cards.forEach((card, index) => {
+    if (!movies[index].poster)
+      card.querySelector(".movie-poster").insertAdjacentHTML("afterbegin", `<div class="poster-fallback"><span>CINEVERSE / PHIM MINH HỌA</span><strong>${esc(movies[index].title)}</strong><small>${esc(movies[index].genre)}</small></div>`);
+    if (movies[index].comingSoon)
+      card.querySelector(".movie-poster").insertAdjacentHTML("beforeend", '<span class="soon-tag">SẮP CHIẾU</span>');
+    if (hotIds.has(movies[index].id))
+      card.querySelector(".movie-poster").insertAdjacentHTML("beforeend", '<span class="hot-tag">HOT</span>');
+  });
+  let selectedFilter = "now";
+  const normalize = (value) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+  const filterMovies = () => {
+    const query = normalize($("#movie-search").value.trim());
+    let count = 0;
+    cards.forEach((card, index) => {
+      const movie = movies[index];
+      const visible = (selectedFilter === "all" || (selectedFilter === "hot" && hotIds.has(movie.id)) || (selectedFilter === "now" && !movie.comingSoon) || (selectedFilter === "soon" && movie.comingSoon)) && normalize(`${movie.title} ${movie.genre}`).includes(query);
+      card.hidden = !visible;
+      if (visible) count++;
+    });
+    $("#movie-empty").hidden = count > 0;
+  };
+  $("#movie-search").oninput = filterMovies;
+  document.querySelectorAll("[data-filter]").forEach((button) => button.onclick = () => {
+    selectedFilter = button.dataset.filter;
+    document.querySelectorAll("[data-filter]").forEach((item) => item.classList.toggle("active", item === button));
+    filterMovies();
+  });
+  filterMovies();
   // Phim nổi bật: tự chuyển phim và cho phép lướt bằng nút mũi tên.
   const slides = featured.length ? featured : movies;
   const hero = document.querySelector(".home-feature");
@@ -39,7 +72,7 @@ async function moviePage() {
   if (!m) return navigate("home");
   showtimes = await api("/showtimes?movieId=" + encodeURIComponent(m.id));
   layout(
-    `<a class="back" href="#" id="back">← Danh sách phim</a><h1 class="page-title">${esc(m.title)}</h1><div class="two movie-detail"><div class="panel"><div class="eyebrow">Chọn suất chiếu</div><p class="muted">${esc(m.genre)} · ${m.duration} phút · ${esc(m.rating)}</p><p>${esc(m.description)}</p><h3>Suất chiếu sắp tới</h3><div class="times">${showtimes.length ? showtimes.map((s) => `<button class="chip" data-show="${s.id}">${date(s.startAt)}<br><small>${esc(s.room)}</small></button>`).join("") : "Chưa có suất chiếu sắp tới"}</div></div><aside class="panel"><h3>Thông tin đặt vé</h3><p class="muted">Chọn suất chiếu, tối đa 6 ghế mỗi đơn. Bạn sẽ xem lại thông tin trước khi chuyển sang VNPay.</p></aside></div>`,
+    `<a class="back" href="#" id="back">← Danh sách phim</a><h1 class="page-title">${esc(m.title)}</h1><div class="two movie-detail"><div class="panel"><div class="eyebrow">Chọn suất chiếu</div><p class="muted">${esc(m.genre)} · ${m.duration} phút · ${esc(m.rating)}</p><p>${esc(m.description)}</p><h3>${m.comingSoon ? "Sắp chiếu" : "Suất chiếu sắp tới"}</h3><div class="times">${showtimes.length ? showtimes.map((s) => `<button class="chip" data-show="${s.id}">${date(s.startAt)}<br><small>${esc(s.room)}</small></button>`).join("") : m.comingSoon ? "Lịch chiếu sẽ được cập nhật" : "Chưa có suất chiếu sắp tới"}</div></div><aside class="panel"><h3>Thông tin đặt vé</h3><p class="muted">Chọn suất chiếu, tối đa 6 ghế mỗi đơn. Bạn sẽ xem lại thông tin trước khi chuyển sang VNPay.</p></aside></div>`,
   );
   $("#back").onclick = (e) => {
     e.preventDefault();

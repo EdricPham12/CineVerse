@@ -6,6 +6,7 @@ async function navigate(p, options = {}) {
     if (p === "cinema") return cinemaPage();
     if (p === "movie") return await moviePage();
     if (p === "seats") return await seatPage(options.preserveSelection);
+    if (p === "snacks") return await snackPage();
     if (p === "review") return await reviewPage();
     if (p === "login" || p === "register") return authPage(p);
     if (p === "verify") return verifyPage();

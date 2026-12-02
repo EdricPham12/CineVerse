@@ -48,9 +48,9 @@ Phiên đăng nhập được giữ trong phiên trình duyệt hiện tại; m�
 3. Cấu hình IPN URL tại VNPay là `https://YOUR-DOMAIN/api/payment/vnpay-ipn`. Return URL được tạo từ `PUBLIC_BASE_URL` thành `/api/payment/vnpay-return`.
 4. Server tính tiền, tạo URL có chữ ký. Vé chỉ phát hành sau callback VNPay hợp lệ, đúng số tiền, mã giao dịch và trạng thái thành công. Callback lặp không phát hành thêm vé.
 
-Khách chọn ghế rồi xem lại phim, suất chiếu, thông tin người đặt và tổng tiền. Chỉ khi bấm **Thanh toán qua VNPay** ở màn hình xem lại, server mới tạo đơn chờ thanh toán.
+Khách chọn ghế, chọn bắp nước hoặc bỏ qua, sau đó xem vé và tổng tiền. Voucher được chọn ở màn hình xác nhận vé. Chỉ khi bấm **Thanh toán qua VNPay** ở màn hình này, server mới tạo đơn chờ thanh toán.
 
-Trang phim có tìm kiếm, lọc phim hot do CineVerse chọn và 30 phim minh họa, chia **Đang chiếu** và **Sắp chiếu**. Phim sắp chiếu chưa có suất để đặt. Tại bước xem lại đơn, khách có thể thêm bắp nước và nhập voucher mẫu `CINE10` hoặc `COMBO20`. Backend kiểm tra mã và tính lại tổng tiền trước khi tạo URL VNPay. Bắp nước và mức giảm được lưu trong đơn và hiển thị trên vé. Trang **Rạp & nội quy** là nội dung mẫu; địa chỉ rạp chưa được cấu hình.
+Trang phim có tìm kiếm, lọc thể loại, dải phim nổi bật và 30 phim có ảnh, chia **Đang chiếu** và **Sắp chiếu**. Phim sắp chiếu chưa có suất để đặt. Menu bắp nước có 9 món; khách có thể bỏ qua. Ở màn hình kiểm tra vé, khách chọn một trong các voucher `CINE10`, `COMBO20`, `SAVE15` hoặc `SNACK10`. Backend kiểm tra mã và tính lại tổng tiền trước khi tạo URL VNPay. Bắp nước và mức giảm được lưu trong đơn và hiển thị trên vé. Danh mục phim có ảnh thật, nhưng suất chiếu hiện do ứng dụng tạo và chưa đồng bộ với hệ thống rạp.
 
 `localhost` không nhận IPN qua Internet. Để thử sandbox cần URL HTTPS công khai hoặc đường hầm phát triển. Nếu tiền đã thu nhưng callback đến sau khi suất/ghế hết hiệu lực, đơn chuyển `PAYMENT_REVIEW`; nhân viên phải hỗ trợ hoặc hoàn tiền thủ công.
 

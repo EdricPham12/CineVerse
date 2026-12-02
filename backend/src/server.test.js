@@ -44,7 +44,7 @@ test("checkout issues exactly one ticket after signed payment and check-in is on
       await new Promise((r) => setTimeout(r, 50));
     }
     assert.ok(ready, `Server did not start: ${startupOutput}; ${lastStartupError}`);
-    for (const stylesheet of ["catalog", "booking", "tickets", "cinema"]) {
+    for (const stylesheet of ["catalog", "booking", "booking-flow", "tickets", "cinema"]) {
       const css = await fetch(
         `http://127.0.0.1:${port}/pages/${stylesheet}.css`,
       );

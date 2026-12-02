@@ -829,7 +829,7 @@ http
       let name = new URL(req.url, "http://localhost").pathname;
       if (name === "/") name = "/index.html";
       if (
-        !/^(\/index\.html|\/style\.css|\/(core|navigation|bootstrap)\.js|\/pages\/(catalog|booking|tickets|cinema)\.css|\/pages\/(catalog|booking|auth|tickets|admin|cinema)\.js|\/assets\/snack-grid\.png)$/.test(
+        !/^(\/index\.html|\/style\.css|\/(core|navigation|bootstrap)\.js|\/pages\/(catalog|booking|booking-flow|tickets|cinema)\.css|\/pages\/(catalog|booking|auth|tickets|admin|cinema)\.js|\/assets\/snack-grid\.png)$/.test(
           name,
         )
       )

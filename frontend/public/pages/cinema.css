@@ -1,14 +1,49 @@
-.cinema-page { padding: 44px 0 70px; }
-.cinema-page h1 { max-width: 760px; margin: 12px 0 15px; font-size: clamp(32px, 5vw, 52px); line-height: 1.25; }
-.cinema-intro { max-width: 680px; color: #aeb4c0; line-height: 1.8; }
-.cinema-info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 36px 0 55px; }
-.cinema-info article { padding: 25px; border: 1px solid #343b49; background: #171c29; border-radius: 14px; }
-.cinema-info article > span { color: #f1ba59; font-size: 11px; font-weight: 700; letter-spacing: .12em; }
-.cinema-info h2 { font-size: 19px; margin: 17px 0 9px; }
-.cinema-info p { color: #abb2c0; font-size: 13px; line-height: 1.8; margin: 0; }
-.cinema-rules { display: grid; grid-template-columns: 260px 1fr; gap: 32px; border-top: 1px solid #343b49; padding-top: 33px; }
-.cinema-rules h2 { margin: 10px 0; font-size: 27px; }
-.cinema-rules ol { margin: 0; padding-left: 26px; color: #d8dce4; line-height: 1.9; }
-.cinema-rules li { padding: 0 0 13px 8px; }
-.cinema-rules li::marker { color: #f1ba59; font-weight: 700; }
-@media (max-width: 800px) { .cinema-info { grid-template-columns: 1fr; } .cinema-rules { grid-template-columns: 1fr; } }
+.cinema-page { padding: 36px 0 75px; }
+.cinema-hero { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr); min-height:390px; border:1px solid #3a404a; background:#181c24; }
+.cinema-hero-copy { display:flex; flex-direction:column; justify-content:center; padding:clamp(30px,5vw,60px); }
+.cinema-hero-copy .eyebrow { color:#e48a73; font-size:11px; letter-spacing:.13em; }
+.cinema-hero h1 { margin:26px 0 19px; color:#f4f0e8; font-size:clamp(35px,4.5vw,56px); line-height:1.16; letter-spacing:-.04em; }
+.cinema-hero h1 em { color:#e48a73; font-style:normal; }
+.cinema-hero-copy > p { max-width:470px; margin:0; color:#b7bbc5; font-size:14px; line-height:1.8; }
+.cinema-hero-facts { display:flex; flex-wrap:wrap; gap:22px; margin-top:32px; padding-top:20px; border-top:1px solid #454a54; }
+.cinema-hero-facts span { display:grid; gap:3px; color:#aeb4c1; font-size:11px; }
+.cinema-hero-facts b { color:#f2b84f; font-size:22px; }
+.cinema-hero-visual { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:25px; padding:40px 24px; background:radial-gradient(circle at 50% 80%,#37353d 0%,#242831 52%,#151a22 100%); border-left:1px solid #3a404a; }
+.cinema-screen { width:min(80%,360px); padding:0 0 15px; border-bottom:3px solid #f0e5d4; box-shadow:0 14px 24px -16px #fff; color:#b5b9c2; font-size:10px; font-weight:800; letter-spacing:.28em; text-align:center; }
+.cinema-seatmap { display:grid; gap:10px; margin-top:3px; perspective:400px; transform:rotateX(8deg); }
+.cinema-seat-row { display:grid; grid-template-columns:repeat(8,21px); gap:8px; }
+.cinema-seat-row i { width:21px; height:19px; border:1px solid #637083; border-radius:5px 5px 3px 3px; background:#3d4859; box-shadow:0 3px 0 #222a37; }
+.cinema-seat-row i.vip { border-color:#e4ac50; background:#9c713c; }
+.cinema-map-key { display:flex; gap:20px; color:#b7bdc7; font-size:11px; }
+.cinema-map-key span { display:flex; align-items:center; gap:6px; }
+.cinema-map-key i { width:10px; height:10px; border-radius:3px; background:#3d4859; }
+.cinema-map-key i.vip { background:#9c713c; }
+.cinema-section-heading > span { color:#e48a73; font-size:10px; font-weight:800; letter-spacing:.15em; }
+.cinema-section-heading h2 { margin:8px 0 0; color:#f4f0e8; font-size:clamp(26px,3vw,34px); }
+.cinema-section-heading p { max-width:480px; margin:10px 0 0; color:#abb3c0; font-size:13px; line-height:1.6; }
+.cinema-journey { padding:60px 0; }
+.cinema-journey-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin-top:25px; }
+.cinema-journey article { min-height:180px; padding:23px; border-top:2px solid #d45c49; background:#191e27; }
+.cinema-journey article b { color:#d7a783; font-size:12px; }
+.cinema-journey h3 { margin:27px 0 9px; color:#f7f5ee; font-size:18px; }
+.cinema-journey p { margin:0; color:#b4b9c2; font-size:13px; line-height:1.7; }
+.cinema-rules { display:block; padding-top:37px; border-top:1px solid #3a404a; }
+.cinema-rules-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; margin-top:28px; }
+.cinema-rules article { padding:22px; border:1px solid #343b49; background:#151a22; }
+.cinema-rules article span { color:#f2b84f; font-size:10px; font-weight:800; letter-spacing:.1em; }
+.cinema-rules article h3 { margin:14px 0 8px; color:#f3f0e8; font-size:16px; line-height:1.4; }
+.cinema-rules article p { margin:0; color:#aeb4c0; font-size:12px; line-height:1.7; }
+@media (max-width:850px) {
+  .cinema-hero { grid-template-columns:1fr; }
+  .cinema-hero-visual { border-left:0; border-top:1px solid #3a404a; }
+  .cinema-journey-grid, .cinema-rules-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:600px) {
+  .cinema-page { padding-top:20px; }
+  .cinema-hero-copy { padding:27px; }
+  .cinema-hero-facts { gap:16px; }
+  .cinema-journey-grid, .cinema-rules-grid { grid-template-columns:1fr; }
+  .cinema-journey { padding:45px 0; }
+  .cinema-journey article { min-height:0; }
+  .cinema-journey h3 { margin-top:17px; }
+}

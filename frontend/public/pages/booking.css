@@ -1,37 +1,34 @@
 /* Kiểm tra đơn trước khi khách chuyển sang VNPay. */
-.legend { margin: 24px 0 4px; justify-content: flex-start; }
-.legend span { display: inline-flex; align-items: center; gap: 7px; }
-.legend-key { width: 15px; height: 15px; display: inline-block; border-radius: 4px; border: 1px solid #536078; }
-.legend-key.available { background: #283244; }
-.legend-key.selected-key { background: #f2b84f; border-color: #f2b84f; }
-.legend-key.vip-key { background: #283244; border-color: #c69a51; }
-.legend-key.sold-key { background: #45495a; border-color: #45495a; }
-
-.review-panel:first-child {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 20px;
-  border-top: 3px solid #d45c49;
+.legend {
+  margin: 24px 0 4px;
+  justify-content: flex-start;
 }
-.review-panel:first-child h2 { grid-column: 1 / -1; }
-.review-heading {
-  margin: 36px 0 24px;
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
-
-.review-heading h1 {
-  margin: 8px 0;
-  font-size: clamp(27px, 4vw, 36px);
+.legend-key {
+  width: 15px;
+  height: 15px;
+  display: inline-block;
+  border-radius: 4px;
+  border: 1px solid #536078;
 }
-
-.review-heading p {
-  margin: 0;
-  color: #a8adbb;
+.legend-key.available {
+  background: #283244;
 }
-
-.review-panel h2 {
-  margin: 0 0 18px;
-  font-size: 21px;
-  line-height: 1.4;
+.legend-key.selected-key {
+  background: #f2b84f;
+  border-color: #f2b84f;
+}
+.legend-key.vip-key {
+  background: #283244;
+  border-color: #c69a51;
+}
+.legend-key.sold-key {
+  background: #45495a;
+  border-color: #45495a;
 }
 
 .review-row {
@@ -43,14 +40,6 @@
   border-bottom: 1px solid #343a48;
   font-size: 14px;
 }
-.review-panel:first-child .review-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-.review-panel:first-child .review-row strong { text-align: left; }
-
 .review-row span {
   flex: none;
   color: #a8adbb;
@@ -75,56 +64,176 @@
   font-size: 23px;
 }
 
-.review-panel > .muted {
-  font-size: 13px;
+.snack-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
 }
-.review-extras { grid-column: 1 / -1; margin-top: 27px; padding-top: 20px; border-top: 1px solid #394252; }
-.review-extras h3 { margin: 18px 0 5px; font-size: 17px; }
-.review-extras > p { margin: 0 0 14px; color: #a8adbb; font-size: 12px; line-height: 1.6; }
-.snack-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid #343a48; }
-.snack-option span { display: grid; gap: 3px; }
-.snack-option strong { font-size: 13px; }
-.snack-option small { color: #abb3c0; }
-.snack-option select, .voucher-entry input { border: 1px solid #4b5566; border-radius: 8px; background: #101520; color: white; padding: 9px 11px; }
-.snack-option select { width: 75px; }
-.voucher-hint { display: block; padding: 3px 0; }
-.voucher-entry { display: flex; gap: 8px; }
-.voucher-entry input { min-width: 0; flex: 1; }
-.voucher-message { min-height: 20px; color: #f1ba59 !important; margin: 8px 0 !important; }
-.review-summary { align-self: start; position: sticky; top: 95px; }
-.review-heading { max-width: 720px; }
-.review-heading .eyebrow { color: #efb448; }
-.extras-title { display: flex; justify-content: space-between; align-items: end; gap: 15px; margin: 4px 0 17px; }
-.extras-title h3 { margin: 0 0 5px; font-size: 21px; }
-.extras-title p { margin: 0; color: #a8adbb; font-size: 13px; }
-.extras-title > span { color: #d45c49; font-size: 10px; font-weight: 800; letter-spacing: .1em; }
-.snack-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
-.snack-card { overflow: hidden; border: 1px solid #38404e; border-radius: 12px; background: #111722; }
-.snack-image { height: 125px; background-image: url('/assets/snack-grid.png'); background-size: 300% 300%; background-repeat: no-repeat; }
-.snack-body { display: grid; align-content: start; gap: 5px; padding: 13px; }
-.snack-body > small { color: #ed9c7c; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; }
-.snack-body > strong { color: #fff; font-size: 14px; }
-.snack-body > p { min-height: 30px; margin: 0; color: #a8adbb; font-size: 11px; line-height: 1.4; }
-.snack-bottom { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: 4px; }
-.snack-bottom > b { color: #f2b84f; font-size: 13px; white-space: nowrap; }
-.snack-quantity { display: flex; align-items: center; gap: 7px; }
-.snack-quantity button { width: 24px; height: 24px; border: 1px solid #5a6370; border-radius: 5px; background: #252d39; color: white; cursor: pointer; }
-.snack-quantity span { min-width: 12px; text-align: center; font-weight: 700; font-size: 12px; }
-.voucher-title { margin-top: 33px; }
-.voucher-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-.voucher-card { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px; border: 1px dashed #6c7380; border-radius: 9px; background: #111722; color: white; text-align: left; cursor: pointer; }
-.voucher-card.active { border: 1px solid #f2b84f; background: #30302a; }
-.voucher-card > span:nth-child(2) { display: grid; flex: 1; gap: 3px; }
-.voucher-card strong { font-size: 12px; }
-.voucher-card small { color: #b7bbc3; font-size: 10px; line-height: 1.3; }
-.voucher-card > b { color: #f2b84f; font-size: 11px; }
-.voucher-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 5px; background: #d45c49; font-weight: 800; }
-@media (max-width: 700px) { .voucher-grid { grid-template-columns: 1fr; } }
+.snack-card {
+  overflow: hidden;
+  border: 1px solid #38404e;
+  border-radius: 12px;
+  background: #111722;
+}
+.snack-image {
+  height: 125px;
+  background-image: url("/assets/snack-grid.png");
+  background-size: 300% 300%;
+  background-repeat: no-repeat;
+}
+.snack-body {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 13px;
+}
+.snack-body > small {
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.snack-body > strong {
+  color: #fff;
+  font-size: 14px;
+}
+.snack-body > p {
+  min-height: 30px;
+  margin: 0;
+  color: #a8adbb;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.snack-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin-top: 4px;
+}
+.snack-bottom > b {
+  color: #f2b84f;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.snack-quantity {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.snack-quantity button {
+  width: 24px;
+  height: 24px;
+  border: 1px solid #5a6370;
+  border-radius: 5px;
+  background: #252d39;
+  color: white;
+  cursor: pointer;
+}
+.snack-quantity span {
+  min-width: 12px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+.voucher-title {
+  margin-top: 33px;
+}
+.voucher-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.voucher-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px;
+  border: 1px dashed #6c7380;
+  border-radius: 9px;
+  background: #111722;
+  color: white;
+  text-align: left;
+  cursor: pointer;
+}
+.voucher-card.active {
+  border: 1px solid #f2b84f;
+  background: #30302a;
+}
+.voucher-card > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+}
+.voucher-card strong {
+  font-size: 12px;
+}
+.voucher-card small {
+  color: #b7bbc3;
+  font-size: 10px;
+  line-height: 1.3;
+}
+.voucher-card > b {
+  color: #f2b84f;
+  font-size: 11px;
+}
+.voucher-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 5px;
+  background: #e8bd7818;
+  color: var(--gold);
+  font-weight: 800;
+}
+@media (max-width: 700px) {
+  .voucher-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
 @media (max-width: 550px) {
-  .review-panel:first-child { grid-template-columns: 1fr; }
-  .snack-grid { grid-template-columns: 1fr 1fr; }
-  .snack-image { height: 100px; }
-  .review-row { flex-direction: column; gap: 5px; }
-  .review-row strong { text-align: left; }
+  .snack-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .snack-image {
+    height: 100px;
+  }
+  .review-row {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .review-row strong {
+    text-align: left;
+  }
+}
+.hold-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 10px 18px;
+  border: 1px solid #c49d57;
+  border-radius: 10px;
+  background: #352b1e;
+  color: #ffe1a0;
+  font-size: 13px;
+}
+.legend-key.couple-key {
+  border-color: #b68bc4;
+  background: #372a41;
+}
+.legend-key.maintenance-key {
+  background: repeating-linear-gradient(
+    45deg,
+    #3d3540,
+    #3d3540 3px,
+    #aaa 3px,
+    #aaa 4px
+  );
 }

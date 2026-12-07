@@ -5,14 +5,32 @@
   "type": "module",
   "scripts": {
     "start": "node backend/src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "db:migrate": "node backend/scripts/database.js migrate",
+    "db:seed": "node backend/scripts/database.js seed",
+    "db:import": "node backend/scripts/database.js import",
+    "create-admin": "node backend/scripts/create-admin.js",
+    "format": "prettier --write \"backend/**/*.js\" \"frontend/public/**/*.{js,css,html}\"",
+    "test:ui": "node backend/scripts/verify-ui.js",
+    "test:otp:live": "node backend/scripts/verify-otp-live.js",
+    "create-staff": "node backend/scripts/create-staff.js",
+    "test:phase2": "node --test backend/src/operations.test.js",
+    "test:phase2:ui": "node backend/scripts/verify-operations-ui.js"
   },
   "dependencies": {
+    "@zxing/browser": "^0.2.1",
     "bwip-js": "^4.11.4",
+    "fflate": "^0.8.3",
     "nodemailer": "^10.6.1",
+    "pdfkit": "^0.21.0",
+    "pg": "^8.23.1",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
-    "prettier": "^3.10.1"
+    "@electric-sql/pglite": "^0.6.1",
+    "playwright": "^1.65.2",
+    "pngjs": "^7.0.0",
+    "prettier": "^3.10.1",
+    "read-excel-file": "^9.3.24"
   }
 }

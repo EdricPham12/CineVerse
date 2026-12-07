@@ -1,8 +1,14 @@
 // Hướng dẫn vào rạp, nhận vé và nội quy phòng chiếu.
 function cinemaPage() {
-  const seats = Array.from({ length: 5 }, (_, row) =>
-    `<div class="cinema-seat-row">${Array.from({ length: 8 }, (_, column) =>
-      `<i class="${row === 4 ? "vip" : ""}" title="Ghế ${"ABCDE"[row]}${column + 1}"></i>`).join("")}</div>`).join("");
+  const seats = Array.from(
+    { length: 5 },
+    (_, row) =>
+      `<div class="cinema-seat-row">${Array.from(
+        { length: 8 },
+        (_, column) =>
+          `<i class="${row === 4 ? "vip" : ""}" title="Ghế ${"ABCDE"[row]}${column + 1}"></i>`,
+      ).join("")}</div>`,
+  ).join("");
   layout(`<div class="cinema-page">
     <section class="cinema-hero">
       <div class="cinema-hero-copy"><div class="eyebrow">CINEVERSE / HƯỚNG DẪN ĐI XEM PHIM</div><h1>Một buổi xem phim<br><em>thật trọn vẹn.</em></h1><p>Chuẩn bị mã vé, chọn món bạn thích và đến quầy trước giờ chiếu. Mọi thông tin cần thiết đều nằm trong vé của bạn.</p><div class="cinema-hero-facts"><span><b>40</b> ghế mỗi phòng</span><span><b>15'</b> có mặt trước giờ chiếu</span><span><b>E</b> hàng ghế VIP</span></div></div>

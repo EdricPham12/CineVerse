@@ -30,20 +30,36 @@ function verifyPage() {
     `<section class="panel form"><div class="eyebrow">Bảo vệ tài khoản</div><h1>Xác minh email</h1><p class="muted">Nhập mã 6 số gửi đến <strong>${esc(session.user.email)}</strong>. Mã có hiệu lực 5 phút. Nếu chưa nhận được mã, hãy chọn Gửi lại mã.</p><form id="verifyform"><label class="field">Mã xác minh<input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required></label><button class="primary full">Xác minh</button></form><button class="ghost" id="resend">Gửi lại mã</button></section>`,
   );
   $("#verifyform").onsubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const r = await api("/auth/verify-otp", {
-        method: "POST",
-        body: JSON.stringify(Object.fromEntries(new FormData(e.target))),
-      });
-      session.user = r.user;
-      sessionStorage.setItem("cinema-session", JSON.stringify(session));
-      toast("Email đã xác minh");
-      navigate("home");
-    } catch (err) {
-      toast(err);
+  e.preventDefault();
+
+  const btn = e.target.querySelector("button");
+  if (btn.disabled) return;
+
+  btn.disabled = true;
+  btn.textContent = "Đang xác minh...";
+
+  try {
+    const r = await api("/auth/verify-otp", {
+      method: "POST",
+      body: JSON.stringify(Object.fromEntries(new FormData(e.target))),
+    });
+
+    if (r.user?.verified !== true) {
+      throw new Error("Email chưa được xác minh");
     }
-  };
+
+    session.user = r.user;
+    sessionStorage.setItem("cinema-session", JSON.stringify(session));
+    toast("Email đã xác minh thành công");
+    navigate("home");
+
+  } catch (err) {
+    toast(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Xác minh";
+  }
+};
   $("#resend").onclick = async () => {
     try {
       await api("/auth/send-otp", { method: "POST", body: "{}" });

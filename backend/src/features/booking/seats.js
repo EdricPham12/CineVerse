@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 import { error } from "../../security.js";
+export const BOOKING_WINDOW_MS = 15 * 60 * 1000;
+
 export function seatingService(db, persist) {
   const expired = (b) =>
     ["PENDING", "AWAITING_PAYMENT"].includes(b.status) &&
@@ -116,7 +118,10 @@ export function seatingService(db, persist) {
       status: "PENDING",
       createdAt: new Date().toISOString(),
       expiresAt: new Date(
-        Math.min(Date.now() + 300000, new Date(show.startAt).getTime()),
+        Math.min(
+          Date.now() + BOOKING_WINDOW_MS,
+          new Date(show.startAt).getTime(),
+        ),
       ).toISOString(),
     };
     db.bookings.push(b);

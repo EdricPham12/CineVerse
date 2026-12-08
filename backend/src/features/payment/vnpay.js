@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { isIP } from "node:net";
 
 // VNPay: định dạng thời gian theo Việt Nam, ký và kiểm tra các tham số giao dịch.
 export const vnpDate = (date) => {
@@ -52,4 +53,22 @@ export function verifyVnpReply(values, env) {
     Buffer.from(hash, "hex"),
     Buffer.from(vnpHash(fields, env.VNP_HASH_SECRET), "hex"),
   );
+}
+
+// Không chuyển ::1 (localhost IPv6 rút gọn) thành dữ liệu IP không hợp lệ ở cổng thanh toán.
+export function vnpIp(req) {
+  const ip = (req.socket?.remoteAddress || "")
+    .replace(/^::ffff:/i, "")
+    .split("%")[0];
+  return ip === "::1" || !isIP(ip) ? "127.0.0.1" : ip;
+}
+
+export function parseVnpDate(value) {
+  if (typeof value !== "string" || !/^\d{14}$/.test(value)) return NaN;
+  const date = new Date(
+    `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}T${value.slice(8, 10)}:${value.slice(10, 12)}:${value.slice(12, 14)}+07:00`,
+  );
+  return Number.isFinite(date.getTime()) && vnpDate(date) === value
+    ? date.getTime()
+    : NaN;
 }

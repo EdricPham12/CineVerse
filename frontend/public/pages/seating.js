@@ -23,7 +23,7 @@
     return `<button class="seat ${seat.type === "VIP" ? "vip" : seat.type === "COUPLE" ? "couple" : ""} ${seat.status === "MAINTENANCE" ? "maintenance" : ""} ${seat.type === "AISLE" ? "aisle" : ""} ${available ? "" : "unavailable"} ${selected.has(seat.id) ? "selected" : ""}" style="grid-row:${seat.row + 1};grid-column:${seat.column + 1}" data-seat="${esc(seat.id)}" ${available ? "" : "disabled"} aria-pressed="${selected.has(seat.id)}" aria-label="Ghế ${esc(seat.id)}, ${esc(seat.type)}, ${esc(seat.status)}, ${money(seat.price)}">${seat.type === "AISLE" ? "" : esc(seat.id)}</button>`;
   };
   layout(
-    `<div class="booking-steps"><strong>01 Chọn ghế</strong><span>02 Bắp nước</span><span>03 Kiểm tra vé</span></div><h1 class="page-title">Chọn chỗ cho trải nghiệm của bạn</h1><div class="two"><section class="panel"><h2>${esc(movie?.title)}</h2><p class="muted">${date(show.startAt)} · ${esc(show.room)}</p><div class="screen" aria-label="Màn hình"></div><div class="seat-scroll"><div class="seats" style="grid-template-columns:repeat(${columns},minmax(30px,1fr))">${seatData.seats.map(renderSeat).join("")}</div></div><div class="legend"><span><i class="legend-key available"></i>Thường</span><span><i class="legend-key vip-key"></i>VIP</span><span><i class="legend-key couple-key"></i>Ghế đôi (2 chỗ)</span><span><i class="legend-key selected-key"></i>Đang chọn</span><span><i class="legend-key sold-key"></i>Đã bán / giữ</span><span><i class="legend-key maintenance-key"></i>Bảo trì</span></div><p class="muted">Trạng thái cập nhật mỗi 5 giây. Chọn ghế rồi tiếp tục để giữ ghế 5 phút.</p></section><aside class="panel"><h3>Thông tin đặt vé</h3><div class="summary-row"><span>Ghế</span><b id="chosen"></b></div><div class="summary-row"><span>Tạm tính</span><b class="total" id="total"></b></div><p class="muted">Giá được xác nhận từ máy chủ. Tối đa 6 ghế mỗi đơn.</p><button class="primary full" id="checkout">Giữ ghế & chọn bắp nước</button><p id="seat-message" role="status"></p></aside></div>`,
+    `<div class="booking-steps"><strong>01 Chọn ghế</strong><span>02 Bắp nước</span><span>03 Kiểm tra vé</span></div><h1 class="page-title">Chọn chỗ cho trải nghiệm của bạn</h1><div class="two"><section class="panel"><h2>${esc(movie?.title)}</h2><p class="muted">${date(show.startAt)} · ${esc(show.room)}</p><div class="screen" aria-label="Màn hình"></div><div class="seat-scroll"><div class="seats" style="grid-template-columns:repeat(${columns},minmax(30px,1fr))">${seatData.seats.map(renderSeat).join("")}</div></div><div class="legend"><span><i class="legend-key available"></i>Thường</span><span><i class="legend-key vip-key"></i>VIP</span><span><i class="legend-key couple-key"></i>Ghế đôi (2 chỗ)</span><span><i class="legend-key selected-key"></i>Đang chọn</span><span><i class="legend-key sold-key"></i>Đã bán / giữ</span><span><i class="legend-key maintenance-key"></i>Bảo trì</span></div><p class="muted">Trạng thái cập nhật mỗi 5 giây. Chọn ghế rồi tiếp tục để giữ ghế ${seatData.holdMinutes || 15} phút (tối đa đến giờ chiếu).</p></section><aside class="panel"><h3>Thông tin đặt vé</h3><div class="summary-row"><span>Ghế</span><b id="chosen"></b></div><div class="summary-row"><span>Tạm tính</span><b class="total" id="total"></b></div><p class="muted">Giá được xác nhận từ máy chủ. Tối đa 6 ghế mỗi đơn.</p><button class="primary full" id="checkout">Giữ ghế & chọn bắp nước</button><p id="seat-message" role="status"></p></aside></div>`,
   );
   const update = () => {
     $("#chosen").textContent = [...selected].sort().join(", ") || "Chưa chọn";
@@ -107,6 +107,8 @@
 function bookingClock() {
   if (!["seats", "snacks", "review"].includes(page) || !seatData?.hold) return;
   const held = seatData.hold;
+  const clockOffset =
+    (held.serverTime || seatData.serverTime || Date.now()) - Date.now();
   document
     .querySelector("main")
     .insertAdjacentHTML(
@@ -116,7 +118,7 @@ function bookingClock() {
   const tick = () => {
     const remaining = Math.max(
       0,
-      Math.ceil((new Date(held.expiresAt) - Date.now()) / 1000),
+      Math.ceil((new Date(held.expiresAt) - Date.now() - clockOffset) / 1000),
     );
     if (!$("#hold-countdown")) return false;
     $("#hold-countdown").textContent =

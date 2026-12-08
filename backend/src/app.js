@@ -2,7 +2,7 @@ import { paymentManagement } from "./features/payment/management.js";
 import { operationsRoutes } from "./features/operations/admin.js";
 import { ticketService, ticketCode } from "./features/tickets/service.js";
 import { staffRoutes } from "./features/operations/staff.js";
-import { verifyVnpReply, vnpDate } from "./features/payment/vnpay.js";
+import { vnpDate } from "./features/payment/vnpay.js";
 import { sandboxOnly } from "./features/payment/gateway.js";
 import crypto from "node:crypto";
 import QRCode from "qrcode";
@@ -13,7 +13,7 @@ import { publicExtras, priceOrder } from "./features/booking/extras.js";
 
 import { error } from "./security.js";
 import { paymentService } from "./features/payment/service.js";
-import { seatingService } from "./features/booking/seats.js";
+import { seatingService, BOOKING_WINDOW_MS } from "./features/booking/seats.js";
 import { createStore } from "./database/store.js";
 const store = await createStore();
 const db = store.state;
@@ -53,6 +53,7 @@ const publicMovie = (m) => ({
 });
 const bookingView = (b) => ({
   ...b,
+  serverTime: Date.now(),
   movie: publicMovie(db.movies.find((m) => m.id === b.movieId)),
   cinema:
     db.cinemas.find(
@@ -196,19 +197,13 @@ export const route = async (req, res) => {
     return json(res, 200, { RspCode: result.code, Message: result.message });
   }
   if (method === "GET" && p === "/api/payment/vnpay-return") {
-    const values = Object.fromEntries(url.searchParams);
-    const valid = verifyVnpReply(values, process.env);
-    const attempt = valid
-      ? db.paymentAttempts.find(
-          (a) =>
-            a.ref === values.vnp_TxnRef &&
-            String(a.amount * 100) === values.vnp_Amount,
-        )
-      : null;
-    const result = {
-      code: attempt ? "00" : "97",
-      bookingId: attempt?.bookingId,
-    };
+    // Return chỉ được cập nhật khi chính bộ xử lý callback đã kiểm chữ ký/merchant/số tiền.
+    // Dùng chung transaction và idempotency với IPN, không tin trạng thái từ frontend.
+    const result = await paymentResult(
+      Object.fromEntries(url.searchParams),
+      false,
+      "RETURN",
+    );
     res.writeHead(302, {
       Location: `/?payment=${encodeURIComponent(result.code)}&booking=${encodeURIComponent(result.bookingId || "")}`,
     });
@@ -260,7 +255,10 @@ export const route = async (req, res) => {
       );
       const now = new Date(),
         expiry = new Date(
-          Math.min(now.getTime() + 10 * 60000, new Date(s.startAt).getTime()),
+          Math.min(
+            now.getTime() + BOOKING_WINDOW_MS,
+            new Date(s.startAt).getTime(),
+          ),
         );
       const ref = crypto.randomBytes(12).toString("hex");
       const b = {
@@ -380,6 +378,8 @@ export const route = async (req, res) => {
     if (!show) throw error(404, "Không tìm thấy suất chiếu");
     expire();
     return json(res, 200, {
+      serverTime: Date.now(),
+      holdMinutes: BOOKING_WINDOW_MS / 60000,
       showtime: show,
       hold: (() => {
         let u;
@@ -424,7 +424,12 @@ export const route = async (req, res) => {
       200,
       db.bookings
         .filter((b) => b.userId === u.id)
-        .reverse()
+        .sort(
+          (a, b) =>
+            (Date.parse(b.createdAt) || Date.parse(b.confirmedAt) || 0) -
+              (Date.parse(a.createdAt) || Date.parse(a.confirmedAt) || 0) ||
+            b.id.localeCompare(a.id),
+        )
         .map(bookingView),
     );
   }

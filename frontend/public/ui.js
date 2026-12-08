@@ -133,6 +133,7 @@ function backControl() {
   return '<div class="page-navigation"><button type="button" class="back-button" data-back>← Quay lại</button></div>';
 }
 function workspaceLayout({ role, title, active, nav, content, onSelect }) {
+  const previousNavScroll = $("#work-sidebar nav")?.scrollTop || 0;
   workspaceRole = role;
   document.body.dataset.view = page;
   document.body.classList.add("workspace-mode");
@@ -157,6 +158,7 @@ function workspaceLayout({ role, title, active, nav, content, onSelect }) {
       .join(
         "",
       )}</nav><div class="work-sidebar-bottom">${role === "STAFF" && session.user.role === "ADMIN" ? `<button data-page="admin" class="work-nav-link">${icon("grid")}<span>Trở về quản trị</span></button>` : ""}${role === "ADMIN" ? `<button id="admin-staff-desk" class="work-nav-link">${icon("scan")}<span>Mở quầy nhân viên</span></button>` : ""}<span class="work-signature">CINEVERSE · OPERATIONS</span></div></aside><button class="work-backdrop" id="work-backdrop" aria-label="Đóng menu" hidden></button><div class="work-area ${collapsed ? "sidebar-compact" : ""}"><header class="work-header"><button class="icon-button" id="work-menu" aria-label="Thu gọn hoặc mở thanh điều hướng" aria-expanded="${!collapsed}">${icon("menu")}</button><div class="breadcrumb"><span>${label}</span>${icon("chevron")}<strong>${esc(title)}</strong></div><details class="work-account"><summary>${session.user.avatar ? `<img class="work-avatar" src="${esc(session.user.avatar)}" alt="">` : `<span class="work-avatar">${esc(session.user.name?.slice(0, 1).toUpperCase() || "C")}</span>`}<span><b>${esc(session.user.name)}</b><small>${label}</small></span>${icon("chevron")}</summary><div class="account-popover"><button data-page="settings">${icon("user")}Hồ sơ cá nhân</button><button id="logout">${icon("logout")}Đăng xuất</button></div></details></header><main class="work-content" id="work-content">${backControl()}<div class="workspace-header"><div><div class="eyebrow">${role === "ADMIN" ? "TRUNG TÂM ĐIỀU HÀNH" : "CINEVERSE / QUẦY PHỤC VỤ"}</div><h1>${esc(title)}</h1></div><span class="work-date">${new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}</span></div>${content}</main></div>`;
+  $("#work-sidebar nav").scrollTop = previousNavScroll;
   const sidebar = $("#work-sidebar"),
     area = $(".work-area"),
     backdrop = $("#work-backdrop"),

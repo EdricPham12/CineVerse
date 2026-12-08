@@ -77,40 +77,27 @@ export async function verifyOperationsUi({
     }, runtime.booking.id);
     await page.waitForFunction(
       () =>
-        [...document.querySelectorAll("[data-ticket-art]")].length === 2 &&
+        [...document.querySelectorAll("[data-ticket-art]")].length === 1 &&
         [...document.querySelectorAll("[data-ticket-art]")].every(
           (i) => i.complete && i.naturalWidth > 0,
         ),
     );
-    assert.ok(requests.length >= 2);
+    assert.ok(requests.length >= 1);
     for (const r of requests)
       assert.equal(
         r.headers().authorization,
         undefined,
         "HttpOnly cookie must work without Bearer undefined",
       );
-    const qr = await page
-      .locator("[data-ticket-art=qr]")
-      .evaluate(async (img) => {
-        const svg = new DOMParser().parseFromString(
-          await (
-            await fetch(
-              "/api/tickets/" + encodeURIComponent(img.dataset.code) + "/qr",
-            )
-          ).text(),
-          "image/svg+xml",
-        ).documentElement;
-        const modules = Number(svg.getAttribute("viewBox").split(" ")[2]);
-        const c = document.createElement("canvas");
-        c.width = c.height = modules * 12;
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        return c.toDataURL("image/png").split(",")[1];
-      });
     const code = await page
-      .locator("[data-ticket-art=qr]")
+      .locator("[data-ticket-art=barcode]")
       .getAttribute("data-code");
+    const barcode = await customer.context.request.get(
+      base + "/api/tickets/" + encodeURIComponent(code) + "/barcode",
+    );
+    assert.equal(barcode.status(), 200);
     assert.equal(
-      decodePng(Buffer.from(qr, "base64"), [BarcodeFormat.QR_CODE]),
+      decodePng(await barcode.body(), [BarcodeFormat.CODE_128]),
       code,
     );
     await responsive(page, "New e-ticket");
@@ -177,7 +164,7 @@ export async function verifyOperationsUi({
     }, legacyId);
     await page.waitForFunction(
       () =>
-        [...document.querySelectorAll("[data-ticket-art]")].length === 2 &&
+        [...document.querySelectorAll("[data-ticket-art]")].length === 1 &&
         [...document.querySelectorAll("[data-ticket-art]")].every(
           (i) => i.complete && i.naturalWidth > 0,
         ),
@@ -220,7 +207,7 @@ export async function verifyOperationsUi({
     }, multiId);
     await page.waitForFunction(
       () =>
-        document.querySelectorAll("[data-ticket-art]").length === 14 &&
+        document.querySelectorAll("[data-ticket-art]").length === 7 &&
         [...document.querySelectorAll("[data-ticket-art]")].every(
           (i) => i.complete && i.naturalWidth,
         ),
@@ -256,6 +243,13 @@ export async function verifyOperationsUi({
     await admin.evaluate(() => navigate("admin"));
     await admin.locator(".metric").first().waitFor();
     await responsive(admin, "Dashboard");
+    assert.ok(
+      await admin.locator("#work-sidebar nav").evaluate((nav) => {
+        nav.scrollTop = nav.scrollHeight;
+        return nav.scrollTop > 0;
+      }),
+      "Admin sidebar must scroll to lower navigation groups",
+    );
     await admin.locator("[data-admin-section=movies]").click();
     await admin.locator("#admin-add").click();
     await admin.locator("[name=title]").fill("Phim kiểm thử trình duyệt");
@@ -284,9 +278,6 @@ export async function verifyOperationsUi({
     await admin.locator("[data-admin-section=seats]").click();
     await admin.locator(".layout-editor").waitFor();
     await responsive(admin, "Room layout editor");
-    await admin.locator("[data-admin-section=refunds]").click();
-    await admin.locator("#admin-table .data-table").waitFor();
-    await responsive(admin, "Refund table");
     for (const section of [
       "dashboard",
       "reports",
@@ -297,7 +288,6 @@ export async function verifyOperationsUi({
       "showtimes",
       "orders",
       "payments",
-      "refunds",
       "concessions",
       "vouchers",
       "customers",
@@ -402,7 +392,7 @@ export async function verifyOperationsUi({
     ]);
     assert.deepEqual(errors, []);
     console.log(
-      "UI PASS: cookie-only QR/barcode for legacy/new tickets, QR decoded, PDF download/print, history, 17 admin views, CRUD/dashboard/Excel/layout/refunds, all staff views and filters; no JS errors or overflow at 1440/1366/768/390. No screenshots created.",
+      "UI PASS: cookie-only barcodes for legacy/new tickets, barcode decoded, PDF download, history, 16 admin views, CRUD/dashboard/Excel/layout, all staff views and filters; no JS errors or overflow at 1440/1366/768/390. No screenshots created.",
     );
   } finally {
     await Promise.all(contexts.map((c) => c.close()));

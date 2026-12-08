@@ -11,7 +11,6 @@ const adminSections = {
   showtimes: "Suất chiếu",
   orders: "Đơn đặt vé",
   payments: "Giao dịch",
-  refunds: "Hoàn tiền & đối soát",
   concessions: "Bắp nước & tồn kho",
   vouchers: "Voucher",
   customers: "Khách hàng",
@@ -186,7 +185,6 @@ function adminNavigation() {
     showtimes: "Quản lý rạp",
     orders: "Kinh doanh",
     payments: "Kinh doanh",
-    refunds: "Kinh doanh",
     concessions: "Kinh doanh",
     vouchers: "Kinh doanh",
     customers: "Người dùng",
@@ -460,7 +458,7 @@ async function adminPage() {
         }
         const columns = adminColumns[adminSection];
         $("#admin-table").innerHTML = rows.length
-          ? `<div class="table-scroll"><table class="data-table"><thead><tr>${columns.map((c) => `<th><button data-sort="${c}">${labels[c] || c} <span aria-hidden="true">↕</span></button></th>`).join("")}<th>Thao tác</th></tr></thead><tbody>${rows.map((row, index) => `<tr>${columns.map((c) => `<td class="${moneyFields.has(c) ? "numeric" : ""}">${formatAdminCell(c, row[c], row)}</td>`).join("")}<td class="row-actions"><button class="ghost" data-detail="${index}">${icon("receipt")} Chi tiết</button>${formFields[adminSection] ? `<button class="outline" data-edit="${index}">${icon("edit")} Sửa</button>` : ""}${adminSection === "payments" ? `<button class="outline" data-query="${index}">Truy vấn VNPay</button>` : ""}${adminSection === "orders" && ["PENDING", "AWAITING_PAYMENT"].includes(row.status) ? `<button class="outline" data-cancel-order="${index}">Hủy đơn</button>` : ""}${adminSection === "orders" && ["CONFIRMED", "PAYMENT_REVIEW"].includes(row.status) ? `<button class="outline" data-refund="${index}">Tạo hoàn tiền</button>` : ""}${adminSection === "refunds" && row.status === "CREATED" ? `<button class="outline" data-execute="${index}">Xác nhận hoàn</button><button class="ghost" data-cancel-refund="${index}">Hủy yêu cầu</button>` : ""}${adminSection === "refunds" && ["UNKNOWN", "SUBMITTING"].includes(row.status) ? `<button class="outline" data-refund-query="${index}">Đối soát</button>` : ""}${adminSection === "outbox" && row.status === "FAILED" ? `<button class="outline" data-retry-mail="${index}">Thử lại</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
+          ? `<div class="table-scroll"><table class="data-table"><thead><tr>${columns.map((c) => `<th><button data-sort="${c}">${labels[c] || c} <span aria-hidden="true">↕</span></button></th>`).join("")}<th>Thao tác</th></tr></thead><tbody>${rows.map((row, index) => `<tr>${columns.map((c) => `<td class="${moneyFields.has(c) ? "numeric" : ""}">${formatAdminCell(c, row[c], row)}</td>`).join("")}<td class="row-actions"><button class="ghost" data-detail="${index}">${icon("receipt")} Chi tiết</button>${formFields[adminSection] ? `<button class="outline" data-edit="${index}">${icon("edit")} Sửa</button>` : ""}${adminSection === "orders" && ["PENDING", "AWAITING_PAYMENT"].includes(row.status) ? `<button class="outline" data-cancel-order="${index}">Hủy đơn</button>` : ""}${adminSection === "refunds" && row.status === "CREATED" ? `<button class="outline" data-execute="${index}">Xác nhận hoàn</button><button class="ghost" data-cancel-refund="${index}">Hủy yêu cầu</button>` : ""}${adminSection === "refunds" && ["UNKNOWN", "SUBMITTING"].includes(row.status) ? `<button class="outline" data-refund-query="${index}">Đối soát</button>` : ""}${adminSection === "outbox" && row.status === "FAILED" ? `<button class="outline" data-retry-mail="${index}">Thử lại</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
           : emptyState(
               "Chưa có " +
                 adminSections[adminSection].toLowerCase() +
@@ -493,14 +491,6 @@ async function adminPage() {
             );
         action("detail", async (row) => detailDialog(row));
         action("edit", (row) => editAdmin(adminSection, row, load));
-        action("query", async (row) => {
-          await api(`/admin/payments/${encodeURIComponent(row.ref)}/query`, {
-            method: "POST",
-            body: "{}",
-          });
-          toast("Đã đối chiếu phản hồi VNPay");
-          await load();
-        });
         action("cancel-order", async (row) => {
           if (confirm("Hủy đơn chưa thanh toán?")) {
             await api(`/admin/orders/${row.id}/cancel`, {

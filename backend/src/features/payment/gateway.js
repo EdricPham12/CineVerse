@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { vnpDate } from "./vnpay.js";
+import { vnpDate, vnpIp } from "./vnpay.js";
 import { error } from "../../security.js";
 const queryKeys = [
   "vnp_RequestId",
@@ -95,7 +95,7 @@ export async function gatewayRequest(
     vnp_TransactionDate:
       attempt.createDate || vnpDate(new Date(booking.createdAt)),
     vnp_CreateDate: vnpDate(new Date()),
-    vnp_IpAddr: req.socket.remoteAddress?.replace("::ffff:", "") || "127.0.0.1",
+    vnp_IpAddr: vnpIp(req),
     vnp_OrderInfo: extra.reason || `CineVerse ${command} ${booking.id}`,
   };
   if (command === "refund")

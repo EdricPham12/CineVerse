@@ -4,15 +4,131 @@ import {
   vnpHash,
   vnpConfigured,
   verifyVnpReply,
+  vnpIp,
+  parseVnpDate,
 } from "./vnpay.js";
 import crypto from "node:crypto";
 import { sandboxOnly } from "./gateway.js";
+import { error } from "../../security.js";
 export function paymentService(db, persist, serial, expired) {
   const configured = () => vnpConfigured(process.env);
+
+  // Chỉ phục hồi đơn tự hết hạn nếu ngân hàng ghi nhận trả tiền đúng hạn,
+  // đồng thời ghế/tồn kho/lượt voucher chưa được cấp cho đơn khác.
+  const canRecoverExpired = (b, values) => {
+    const paidAt = parseVnpDate(values.vnp_PayDate);
+    if (
+      b.status !== "EXPIRED" ||
+      !Number.isFinite(paidAt) ||
+      paidAt < Math.floor(Date.parse(b.createdAt) / 1000) * 1000 ||
+      paidAt > Date.parse(b.expiresAt)
+    )
+      return false;
+    const held = db.bookings.filter(
+      (other) =>
+        other.id !== b.id &&
+        (other.status === "CONFIRMED" ||
+          (["PENDING", "AWAITING_PAYMENT"].includes(other.status) &&
+            !expired(other))),
+    );
+    if (
+      held.some(
+        (other) =>
+          other.showtimeId === b.showtimeId &&
+          other.seatIds.some((seat) => b.seatIds.includes(seat)),
+      )
+    )
+      return false;
+    const show = db.showtimes.find((s) => s.id === b.showtimeId);
+    if (
+      !show ||
+      b.seatIds.some(
+        (label) =>
+          !db.roomSeats.some(
+            (s) =>
+              s.roomId === show.roomId &&
+              s.label === label &&
+              s.type !== "AISLE" &&
+              !s.maintenance,
+          ),
+      )
+    )
+      return false;
+    for (const line of b.snackItems || []) {
+      const item = db.concessions.find((item) => item.id === line.id);
+      const reserved = held
+        .filter(
+          (other) =>
+            other.status === "AWAITING_PAYMENT" &&
+            other.extrasReserved &&
+            !other.stockCommitted,
+        )
+        .reduce(
+          (sum, other) =>
+            sum +
+            (other.snackItems || [])
+              .filter((i) => i.id === line.id)
+              .reduce((sum, i) => sum + i.quantity, 0),
+          0,
+        );
+      if (
+        !item ||
+        (item.stock != null && item.stock - reserved < line.quantity)
+      )
+        return false;
+    }
+    if (b.voucher) {
+      const voucher = db.vouchers.find((v) => v.code === b.voucher),
+        used = held.filter(
+          (other) => other.voucher === b.voucher && other.status !== "PENDING",
+        );
+      if (
+        !voucher ||
+        (voucher.maxUses != null && used.length >= voucher.maxUses) ||
+        (voucher.perUser != null &&
+          used.filter((other) => other.userId === b.userId).length >=
+            voucher.perUser)
+      )
+        return false;
+    }
+    return true;
+  };
 
   // Tiếp tục thanh toán dùng lại mã giao dịch và hạn thanh toán của đơn cũ.
   const paymentUrlFor = (b, ref, req) => {
     sandboxOnly();
+    const created = new Date(b.createdAt),
+      deadline = new Date(b.expiresAt);
+    if (!configured()) throw error(503, "VNPay chưa được cấu hình đầy đủ");
+    if (
+      !Number.isSafeInteger(b.total) ||
+      b.total < 5000 ||
+      b.total > 1000000000
+    )
+      throw error(400, "Số tiền thanh toán VNPay không hợp lệ");
+    if (
+      !Number.isFinite(created.getTime()) ||
+      !Number.isFinite(deadline.getTime()) ||
+      deadline <= new Date() ||
+      deadline <= created
+    )
+      throw error(409, "Đơn đã hết thời gian thanh toán; vui lòng đặt lại");
+    if (!/^[a-z0-9]{1,100}$/i.test(ref))
+      throw error(400, "Mã giao dịch VNPay không hợp lệ");
+    let returnUrl;
+    try {
+      returnUrl = new URL(
+        "/api/payment/vnpay-return",
+        process.env.PUBLIC_BASE_URL,
+      );
+    } catch {
+      throw error(503, "Địa chỉ nhận kết quả VNPay không hợp lệ");
+    }
+    if (
+      !["http:", "https:"].includes(returnUrl.protocol) ||
+      returnUrl.href.length > 255
+    )
+      throw error(503, "Địa chỉ nhận kết quả VNPay không hợp lệ");
     const fields = {
       vnp_Version: "2.1.0",
       vnp_Command: "pay",
@@ -23,9 +139,8 @@ export function paymentService(db, persist, serial, expired) {
       vnp_OrderInfo: `CineVerse ${b.id.slice(0, 8)}`,
       vnp_OrderType: "other",
       vnp_Locale: "vn",
-      vnp_ReturnUrl: `${process.env.PUBLIC_BASE_URL.replace(/\/$/, "")}/api/payment/vnpay-return`,
-      vnp_IpAddr:
-        req.socket.remoteAddress?.replace("::ffff:", "") || "127.0.0.1",
+      vnp_ReturnUrl: returnUrl.href,
+      vnp_IpAddr: vnpIp(req),
       vnp_CreateDate: vnpDate(new Date(b.createdAt)),
       vnp_ExpireDate: vnpDate(new Date(b.expiresAt)),
     };
@@ -34,7 +149,7 @@ export function paymentService(db, persist, serial, expired) {
       "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
     return `${gateway}?${vnpQuery(fields)}&vnp_SecureHash=${vnpHash(fields, process.env.VNP_HASH_SECRET)}`;
   };
-  const paymentResult = async (values, trusted = false) =>
+  const paymentResult = async (values, trusted = false, source = "IPN") =>
     serial(async () => {
       if (!trusted && !verifyVnpReply(values, process.env))
         return { code: "97", message: "Invalid signature" };
@@ -42,7 +157,12 @@ export function paymentService(db, persist, serial, expired) {
         (a) => a.ref === values.vnp_TxnRef,
       );
       if (!attempt) return { code: "01", message: "Order not found" };
-      if (String(attempt.amount * 100) !== values.vnp_Amount)
+      const booking = db.bookings.find((b) => b.id === attempt.bookingId);
+      if (!booking) return { code: "01", message: "Order not found" };
+      if (
+        String(attempt.amount * 100) !== values.vnp_Amount ||
+        attempt.amount !== booking.total
+      )
         return { code: "04", message: "Invalid amount" };
       if (attempt.status !== "PENDING")
         return {
@@ -50,7 +170,7 @@ export function paymentService(db, persist, serial, expired) {
           message: "Already processed",
           bookingId: attempt.bookingId,
         };
-      const b = db.bookings.find((x) => x.id === attempt.bookingId);
+      const b = booking;
       if (
         values.vnp_ResponseCode === "00" &&
         values.vnp_TransactionStatus === "00" &&
@@ -81,7 +201,11 @@ export function paymentService(db, persist, serial, expired) {
         paid ||
         values.vnp_ResponseCode === "07" ||
         ["04", "07"].includes(values.vnp_TransactionStatus);
-      if (paid && b && b.status === "AWAITING_PAYMENT" && !expired(b)) {
+      if (
+        paid &&
+        ((b.status === "AWAITING_PAYMENT" && !expired(b)) ||
+          canRecoverExpired(b, values))
+      ) {
         b.status = "CONFIRMED";
         b.confirmedAt = new Date().toISOString();
         attempt.status = "SUCCESS";
@@ -118,7 +242,10 @@ export function paymentService(db, persist, serial, expired) {
         id: crypto.randomUUID(),
         action: "PAYMENT_CALLBACK",
         entityId: attempt.ref,
-        detail: { status: attempt.status, source: trusted ? "QUERYDR" : "IPN" },
+        detail: {
+          status: attempt.status,
+          source: trusted ? "QUERYDR" : source,
+        },
         createdAt: new Date().toISOString(),
       });
       return { code: "00", message: "Processed", bookingId: attempt.bookingId };

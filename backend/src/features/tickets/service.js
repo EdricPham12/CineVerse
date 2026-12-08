@@ -179,6 +179,14 @@ export function ticketService(db, persist, accounts, store) {
       return true;
     }
     if (method === "POST" && match[2] === "email") {
+      if (
+        !process.env.GMAIL_USER ||
+        process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "").length !== 16
+      )
+        throw error(
+          503,
+          "Chưa thể gửi vé: Gmail App Password phải có đúng 16 ký tự do Google cấp. Vui lòng liên hệ quản trị viên.",
+        );
       const key = String(req.headers["idempotency-key"] || "");
       if (!/^[\w-]{8,80}$/.test(key))
         throw error(400, "Thiếu khóa yêu cầu gửi vé hợp lệ");
@@ -241,7 +249,16 @@ export function ticketService(db, persist, accounts, store) {
         },
       });
       let success = false;
+      let failure = "Gmail chưa xác nhận gửi vé. Vui lòng thử lại sau.";
       try {
+        if (
+          !process.env.GMAIL_USER ||
+          process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "").length !== 16
+        )
+          throw Object.assign(new Error("SMTP chưa được cấu hình"), {
+            code: "SMTP_CONFIG",
+          });
+        const pdf = await ticketPdf(snapshot, order);
         const result = await transport.sendMail({
           from: `CineVerse <${process.env.GMAIL_USER}>`,
           to: order.customer?.email || snapshot.users[0]?.email,
@@ -253,7 +270,7 @@ export function ticketService(db, persist, accounts, store) {
           attachments: [
             {
               filename: `CineVerse-${order.id}.pdf`,
-              content: await ticketPdf(snapshot, order),
+              content: pdf,
               contentType: "application/pdf",
             },
           ],
@@ -264,7 +281,16 @@ export function ticketService(db, persist, accounts, store) {
               String(email).toLowerCase() ===
               (order.customer?.email || snapshot.users[0]?.email).toLowerCase(),
           ) && !result.rejected?.length;
-      } catch {
+        if (!success)
+          failure =
+            "Gmail từ chối địa chỉ nhận vé. Vui lòng kiểm tra email tài khoản.";
+      } catch (e) {
+        failure =
+          e.code === "SMTP_CONFIG" || ["EAUTH", "EENVELOPE"].includes(e.code)
+            ? "Gmail từ chối cấu hình gửi thư. Vui lòng liên hệ quản trị viên."
+            : ["EDNS", "ECONNECTION", "ETIMEDOUT", "ESOCKET"].includes(e.code)
+              ? "Không kết nối được Gmail SMTP. Vui lòng thử lại sau."
+              : "Không tạo hoặc gửi được PDF vé. Vui lòng liên hệ quản trị viên.";
       } finally {
         transport.close();
       }
@@ -280,8 +306,7 @@ export function ticketService(db, persist, accounts, store) {
             current.attempts++;
             current.status = current.attempts >= 3 ? "FAILED" : "PENDING";
             current.nextAttemptAt = Date.now() + 60000 * current.attempts;
-            current.error =
-              "Gmail chưa xác nhận gửi vé; kiểm tra cấu hình SMTP hoặc thử gửi lại";
+            current.error = failure;
           }
           delete current.workerToken;
           delete current.leaseUntil;

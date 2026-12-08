@@ -531,6 +531,14 @@ export function operationsRoutes(db, persist, accounts, view) {
     }
     const retry = p.match(/^\/api\/admin\/outbox\/([^/]+)\/retry$/);
     if (method === "POST" && retry) {
+      if (
+        !process.env.GMAIL_USER ||
+        process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "").length !== 16
+      )
+        throw error(
+          503,
+          "Gmail App Password cần đúng 16 ký tự do Google cấp trước khi thử lại email vé",
+        );
       const mail = db.mailOutbox.find((m) => m.id === retry[1]);
       if (!mail || mail.status !== "FAILED")
         throw error(409, "Chỉ thử lại email đã gửi thất bại");

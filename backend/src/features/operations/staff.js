@@ -20,6 +20,9 @@ export function staffRoutes(db, persist, accounts, view) {
           ? "Vé đã hết hạn sử dụng sau khung giờ của suất chiếu"
           : "Vé chưa đến khung giờ kiểm vé: nhận từ 60 phút trước suất chiếu",
       );
+    notRefunding(b);
+  };
+  const notRefunding = (b) => {
     if (
       db.refunds.some(
         (r) =>
@@ -131,7 +134,7 @@ export function staffRoutes(db, persist, accounts, view) {
       );
       if (!b || !scope(u, b))
         throw error(404, "Không tìm thấy đơn hợp lệ trong phạm vi được giao");
-      usable(b);
+      notRefunding(b);
       if (!b.snackItems?.length) throw error(400, "Đơn không có bắp nước");
       if (b.snacksDeliveredAt) throw error(409, "Bắp nước đã được giao");
       b.snacksDeliveredAt = new Date().toISOString();

@@ -19,6 +19,66 @@ import { migrate, normalize, save } from "./database/store.js";
 import { initialize } from "./database/seed.js";
 import { passwordHash } from "./security.js";
 import { vnpHash } from "./features/payment/vnpay.js";
+import { staffRoutes } from "./features/operations/staff.js";
+
+test("staff may hand over paid snacks before check-in opens", async () => {
+  const booking = {
+    id: "early-order",
+    status: "CONFIRMED",
+    startAt: new Date(Date.now() + 3 * 3600000).toISOString(),
+    movieId: "movie",
+    snackItems: [{ id: "snack", quantity: 1 }],
+  };
+  const db = {
+    bookings: [booking],
+    movies: [{ id: "movie", duration: 120 }],
+    refunds: [],
+    ticketChecks: [],
+    auditLogs: [],
+  };
+  const route = staffRoutes(
+    db,
+    () => {},
+    { staff: () => ({ id: "staff", role: "STAFF", cinemaIds: [] }) },
+    (order) => ({ ...order, tickets: [{ code: "TICKET", seat: "A1" }] }),
+  );
+  const send = (path, method, body = {}) => {
+    let status;
+    return route(
+      { url: path },
+      {},
+      path,
+      method,
+      async () => body,
+      (_, code) => (status = code),
+    ).then(() => status);
+  };
+  await assert.rejects(
+    send("/api/staff/check-in", "POST", { code: "TICKET" }),
+    (e) => e.status === 409 && e.message.includes("60 phút"),
+  );
+  assert.equal(
+    await send("/api/staff/orders/early-order/deliver-snacks", "POST"),
+    200,
+  );
+  assert.ok(booking.snacksDeliveredAt);
+  await assert.rejects(
+    send("/api/staff/orders/early-order/deliver-snacks", "POST"),
+    (e) => e.status === 409,
+  );
+  const refunding = {
+    ...booking,
+    id: "refunding-order",
+    snacksDeliveredAt: null,
+  };
+  db.bookings.push(refunding);
+  db.refunds.push({ bookingId: refunding.id, status: "CREATED" });
+  await assert.rejects(
+    send("/api/staff/orders/refunding-order/deliver-snacks", "POST"),
+    (e) => e.status === 409,
+  );
+  assert.equal(refunding.snacksDeliveredAt, null);
+});
 
 export function decodePng(buffer, formats) {
   const png = PNG.sync.read(buffer),

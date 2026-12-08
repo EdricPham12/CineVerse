@@ -66,6 +66,7 @@ const bookingView = (b) => ({
     )?.name || null,
   emailStatus: db.mailOutbox
     .filter((m) => m.bookingId === b.id)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .map((m) => ({ id: m.id, status: m.status, error: m.error, kind: m.kind })),
   tickets:
     b.status === "CONFIRMED"

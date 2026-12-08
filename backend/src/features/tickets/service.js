@@ -250,6 +250,7 @@ export function ticketService(db, persist, accounts, store) {
       });
       let success = false;
       let failure = "Gmail chưa xác nhận gửi vé. Vui lòng thử lại sau.";
+      let temporary = false;
       try {
         if (
           !process.env.GMAIL_USER ||
@@ -285,6 +286,9 @@ export function ticketService(db, persist, accounts, store) {
           failure =
             "Gmail từ chối địa chỉ nhận vé. Vui lòng kiểm tra email tài khoản.";
       } catch (e) {
+        temporary = ["EDNS", "ECONNECTION", "ETIMEDOUT", "ESOCKET"].includes(
+          e.code,
+        );
         failure =
           e.code === "SMTP_CONFIG" || ["EAUTH", "EENVELOPE"].includes(e.code)
             ? "Gmail từ chối cấu hình gửi thư. Vui lòng liên hệ quản trị viên."
@@ -304,9 +308,14 @@ export function ticketService(db, persist, accounts, store) {
             delete current.error;
           } else {
             current.attempts++;
-            current.status = current.attempts >= 3 ? "FAILED" : "PENDING";
-            current.nextAttemptAt = Date.now() + 60000 * current.attempts;
-            current.error = failure;
+            current.status = temporary ? "PENDING" : "FAILED";
+            current.nextAttemptAt = temporary
+              ? Date.now() +
+                Math.min(900000, 30000 * 2 ** Math.min(current.attempts - 1, 5))
+              : null;
+            current.error = temporary
+              ? `${failure} Hệ thống sẽ tự thử lại.`
+              : failure;
           }
           delete current.workerToken;
           delete current.leaseUntil;

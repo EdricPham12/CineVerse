@@ -175,7 +175,15 @@ async function ticketPage() {
       )
       .join(
         "",
-      )}</div>${b.tickets.length ? `<div class="ticket-codes"><h3>Xuất trình mã vạch tại quầy</h3><p>Chỉ sử dụng trong khung giờ của suất chiếu. Mỗi ghế có mã riêng và chỉ dùng một lần.</p>${b.tickets.map((t) => `<section class="ticket-code"><div class="ticket-code-head"><span>GHẾ ${esc(t.seat)}</span><strong>${esc(t.code)}</strong></div><div class="ticket-art"><img class="ticket-barcode" data-ticket-art="barcode" data-code="${esc(t.code)}" alt="Đang tải barcode Code 128"></div><p data-art-error="${esc(t.code)}" role="alert"></p><div class="ticket-code-state">${t.usedAt ? "Đã kiểm vé · " + date(t.usedAt) : presentation.state === "EXPIRED" ? "Suất chiếu đã qua" : "Chưa sử dụng"}</div></section>`).join("")}</div>` : ""}<div class="ticket-total"><div><h3>Chi tiết thanh toán</h3>${(b.items || []).map((i) => `<div class="ticket-price"><span>Ghế ${esc(i.seat)}</span><strong>${money(i.unitPrice)}</strong></div>`).join("")}${(b.snackItems || []).map((i) => `<div class="ticket-price"><span>${esc(i.name)} ×${i.quantity}</span><strong>${money(i.unitPrice * i.quantity)}</strong></div>`).join("")}${b.voucher && b.discount ? `<div class="ticket-price"><span>Voucher ${esc(b.voucher)}</span><strong>−${money(b.discount)}</strong></div>` : ""}${b.refundedAmount ? `<div class="ticket-price"><span>Đã hoàn</span><strong>${money(b.refundedAmount)}</strong></div>` : ""}</div><div class="ticket-grand"><span>Tổng cộng</span><strong>${money(b.total)}</strong></div></div><p class="ticket-note">Mã đơn ${esc(b.id)} · Bắp nước: ${!b.snackItems?.length ? "Không kèm món" : b.snacksDeliveredAt ? "Đã giao lúc " + date(b.snacksDeliveredAt) : "Chưa giao"}</p></article><div class="ticket-actions">${b.status === "CONFIRMED" ? `<button class="primary" id="ticket-pdf">${icon("download")} Tải vé PDF</button><button class="outline" id="ticket-email">${icon("mail")} Gửi vé qua Gmail</button>` : ""}${b.status === "AWAITING_PAYMENT" ? '<button class="primary" id="pending-pay">Tiếp tục thanh toán</button>' : ""}${["PENDING", "AWAITING_PAYMENT"].includes(b.status) ? '<button class="outline" id="pending-cancel">Hủy đơn chưa thanh toán</button>' : ""}</div><p id="ticket-feedback" role="status">${b.emailStatus?.map((m) => `Email: ${m.status === "SENT" ? "Gmail đã tiếp nhận" : m.status === "FAILED" ? esc(m.error || "Gửi thất bại") : "Đang chờ gửi"}`).join(" · ") || ""}</p></section>`,
+      )}</div>${b.tickets.length ? `<div class="ticket-codes"><h3>Xuất trình mã vạch tại quầy</h3><p>Chỉ sử dụng trong khung giờ của suất chiếu. Mỗi ghế có mã riêng và chỉ dùng một lần.</p>${b.tickets.map((t) => `<section class="ticket-code"><div class="ticket-code-head"><span>GHẾ ${esc(t.seat)}</span><strong>${esc(t.code)}</strong></div><div class="ticket-art"><img class="ticket-barcode" data-ticket-art="barcode" data-code="${esc(t.code)}" alt="Đang tải barcode Code 128"></div><p data-art-error="${esc(t.code)}" role="alert"></p><div class="ticket-code-state">${t.usedAt ? "Đã kiểm vé · " + date(t.usedAt) : presentation.state === "EXPIRED" ? "Suất chiếu đã qua" : "Chưa sử dụng"}</div></section>`).join("")}</div>` : ""}<div class="ticket-total"><div><h3>Chi tiết thanh toán</h3>${(b.items || []).map((i) => `<div class="ticket-price"><span>Ghế ${esc(i.seat)}</span><strong>${money(i.unitPrice)}</strong></div>`).join("")}${(b.snackItems || []).map((i) => `<div class="ticket-price"><span>${esc(i.name)} ×${i.quantity}</span><strong>${money(i.unitPrice * i.quantity)}</strong></div>`).join("")}${b.voucher && b.discount ? `<div class="ticket-price"><span>Voucher ${esc(b.voucher)}</span><strong>−${money(b.discount)}</strong></div>` : ""}${b.refundedAmount ? `<div class="ticket-price"><span>Đã hoàn</span><strong>${money(b.refundedAmount)}</strong></div>` : ""}</div><div class="ticket-grand"><span>Tổng cộng</span><strong>${money(b.total)}</strong></div></div><p class="ticket-note">Mã đơn ${esc(b.id)} · Bắp nước: ${!b.snackItems?.length ? "Không kèm món" : b.snacksDeliveredAt ? "Đã giao lúc " + date(b.snacksDeliveredAt) : "Chưa giao"}</p></article><div class="ticket-actions">${b.status === "CONFIRMED" ? `<button class="primary" id="ticket-pdf">${icon("download")} Tải vé PDF</button><button class="outline" id="ticket-email">${icon("mail")} Gửi vé qua Gmail</button>` : ""}${b.status === "AWAITING_PAYMENT" ? '<button class="primary" id="pending-pay">Tiếp tục thanh toán</button>' : ""}${["PENDING", "AWAITING_PAYMENT"].includes(b.status) ? '<button class="outline" id="pending-cancel">Hủy đơn chưa thanh toán</button>' : ""}</div><p id="ticket-feedback" role="status">${
+      b.emailStatus
+        ?.slice(0, 1)
+        .map(
+          (m) =>
+            `Email: ${m.status === "SENT" ? "Gmail đã tiếp nhận" : m.status === "FAILED" ? esc(m.error || "Gửi thất bại") : "Đang chờ gửi"}`,
+        )
+        .join(" · ") || ""
+    }</p></section>`,
   );
   const pollMail = () => {
     clearInterval(timer);
@@ -186,18 +194,21 @@ async function ticketPage() {
         const states = updated.emailStatus || [];
         if ($("#ticket-feedback"))
           $("#ticket-feedback").textContent = states
+            .slice(0, 1)
             .map((m) =>
               m.status === "SENT"
                 ? "Gmail đã tiếp nhận email vé"
                 : m.status === "FAILED"
                   ? m.error || "Gửi email thất bại."
-                  : "Email đang được gửi",
+                  : m.error || "Email đang được gửi",
             )
             .join(" · ");
-        if (!states.some((m) => ["PENDING", "SENDING"].includes(m.status)))
+        if (!states[0] || !["PENDING", "SENDING"].includes(states[0].status))
           clearInterval(timer);
       } catch {
-        clearInterval(timer);
+        if ($("#ticket-feedback"))
+          $("#ticket-feedback").textContent =
+            "Chưa cập nhật được trạng thái email. Hệ thống sẽ thử lại.";
       }
     }, 5000);
   };

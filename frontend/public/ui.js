@@ -108,7 +108,6 @@ function pagination(total, current, size = 15, namespace = "list") {
 let workspaceRole = null;
 const workIcons = {
   dashboard: "grid",
-  reports: "chart",
   movies: "film",
   cinemas: "building",
   rooms: "room",

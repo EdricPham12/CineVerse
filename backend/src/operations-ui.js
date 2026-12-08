@@ -242,6 +242,13 @@ export async function verifyOperationsUi({
       admin = administrator.page;
     await admin.evaluate(() => navigate("admin"));
     await admin.locator(".metric").first().waitFor();
+    assert.equal(await admin.locator("[data-admin-section=reports]").count(), 0);
+    assert.ok(
+      (await admin.evaluate(() => revenueChart([{ date: "2026-12-09", revenue: 1517000 }]))).includes(
+        'class="revenue-single"',
+      ),
+      "One revenue day must render a bar chart",
+    );
     await responsive(admin, "Dashboard");
     assert.ok(
       await admin.locator("#work-sidebar nav").evaluate((nav) => {
@@ -280,7 +287,6 @@ export async function verifyOperationsUi({
     await responsive(admin, "Room layout editor");
     for (const section of [
       "dashboard",
-      "reports",
       "movies",
       "cinemas",
       "rooms",
@@ -325,7 +331,7 @@ export async function verifyOperationsUi({
     await admin.setViewportSize({ width: 390, height: 844 });
     await admin.locator("#work-menu").click();
     assert.equal(await admin.locator("#work-backdrop").isVisible(), true);
-    await admin.locator("[data-admin-section=reports]").click();
+    await admin.locator("[data-admin-section=dashboard]").click();
     assert.equal(await admin.locator("#work-backdrop").isVisible(), false);
     await admin.waitForFunction(() => !!document.querySelector(".metric"));
     const excelDownload = admin.waitForEvent("download");
@@ -392,7 +398,7 @@ export async function verifyOperationsUi({
     ]);
     assert.deepEqual(errors, []);
     console.log(
-      "UI PASS: cookie-only barcodes for legacy/new tickets, barcode decoded, PDF download, history, 16 admin views, CRUD/dashboard/Excel/layout, all staff views and filters; no JS errors or overflow at 1440/1366/768/390. No screenshots created.",
+      "UI PASS: cookie-only barcodes for legacy/new tickets, barcode decoded, PDF download, history, 15 admin views, dashboard/Excel/layout, all staff views and filters; no JS errors or overflow at 1440/1366/768/390. No screenshots created.",
     );
   } finally {
     await Promise.all(contexts.map((c) => c.close()));

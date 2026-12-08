@@ -3,7 +3,6 @@ let adminSection = "dashboard",
   adminPageNumber = 1;
 const adminSections = {
   dashboard: "Tổng quan",
-  reports: "Báo cáo & xuất Excel",
   movies: "Phim",
   cinemas: "Rạp chiếu",
   rooms: "Phòng chiếu",
@@ -15,7 +14,7 @@ const adminSections = {
   vouchers: "Voucher",
   customers: "Khách hàng",
   staff: "Nhân viên & phân quyền",
-  checks: "Kiểm vé",
+  checks: "Lịch sử kiểm vé",
   outbox: "Email vé",
   audit: "Nhật ký",
 };
@@ -177,7 +176,6 @@ async function allAdminRows(resource) {
 function adminNavigation() {
   const groups = {
     dashboard: "Tổng quan",
-    reports: "Tổng quan",
     movies: "Quản lý rạp",
     cinemas: "Quản lý rạp",
     rooms: "Quản lý rạp",
@@ -366,13 +364,12 @@ async function adminPage() {
   if (session?.user.role !== "ADMIN") return navigate("home");
   adminShell(loadingState());
   try {
-    if (["dashboard", "reports"].includes(adminSection))
-      return await dashboardView();
+    if (adminSection === "dashboard") return await dashboardView();
     if (adminSection === "seats") return await roomLayoutView();
     await loadAdminLookups();
     if (renderVersion !== adminRenderVersion || page !== "admin") return;
     adminShell(
-      `<div class="admin-toolbar"><input id="admin-search" type="search" placeholder="Tìm kiếm" aria-label="Tìm kiếm"><input id="admin-status" placeholder="Lọc trạng thái" aria-label="Trạng thái"><label>Từ ngày<input id="admin-from" type="date"></label><label>Đến ngày<input id="admin-to" type="date"></label><button class="outline" id="admin-filter">Lọc</button>${formFields[adminSection] ? '<button class="primary" id="admin-add">Thêm mới</button>' : ""}</div><div id="admin-table" role="status">Đang tải...</div><div class="pagination"><button class="outline" id="admin-prev">← Trước</button><span id="admin-count"></span><button class="outline" id="admin-next">Sau →</button></div>`,
+      `${adminSection === "checks" ? '<p class="muted">Lịch sử vé đã được xác nhận tại quầy. Để quét vé mới, chọn “Mở quầy nhân viên” → “Kiểm vé”.</p>' : ""}<div class="admin-toolbar"><input id="admin-search" type="search" placeholder="Tìm kiếm" aria-label="Tìm kiếm"><input id="admin-status" placeholder="Lọc trạng thái" aria-label="Trạng thái"><label>Từ ngày<input id="admin-from" type="date"></label><label>Đến ngày<input id="admin-to" type="date"></label><button class="outline" id="admin-filter">Lọc</button>${formFields[adminSection] ? '<button class="primary" id="admin-add">Thêm mới</button>' : ""}</div><div id="admin-table" role="status">Đang tải...</div><div class="pagination"><button class="outline" id="admin-prev">← Trước</button><span id="admin-count"></span><button class="outline" id="admin-next">Sau →</button></div>`,
     );
     const statuses = ["orders"].includes(adminSection)
       ? [
@@ -772,6 +769,10 @@ function revenueChart(days) {
       "Chọn khoảng ngày khác để xem các giao dịch đã xác nhận.",
       "chart",
     );
+  if (days.length === 1) {
+    const day = days[0];
+    return `<div class="revenue-single" role="img" aria-label="Doanh thu ngày ${esc(day.date)}: ${money(day.revenue)}"><strong>${money(day.revenue)}</strong><div class="revenue-single-bar" style="--bar-height:${day.revenue > 0 ? "100%" : "2px"}"><span></span></div><span>${esc(day.date)}</span></div><details class="chart-data"><summary>Xem số liệu theo ngày</summary><div class="summary-line"><span>${esc(day.date)}</span><strong>${money(day.revenue)}</strong></div></details>`;
+  }
   const width = 800,
     height = 220,
     pad = 24,

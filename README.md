@@ -90,7 +90,7 @@ CineVerse/
 └── README.md
 ```
 
-`data.json` là nguồn dữ liệu cũ dùng khi chuyển đổi, không phải storage runtime PostgreSQL. File này và backup được giữ riêng trên máy; clone từ Git không mặc định có dữ liệu cá nhân hoặc bản sao lưu.
+`data.json` chỉ cần khi nhập dữ liệu cũ, không phải storage runtime PostgreSQL. Bản cũ của workspace được giữ trong `backend/backups/`; clone từ Git không mặc định có dữ liệu cá nhân hoặc bản sao lưu.
 
 ## 4. Môi trường cài đặt
 
@@ -282,7 +282,7 @@ CUSTOMER chọn **Đăng ký**, nhập họ tên/số điện thoại/email th�
 
 Với workspace đã kết nối PostgreSQL, migration/import đã hoàn tất:
 
-1. Giữ nguyên `backend/.env`, database, `data.json` và các backup.
+1. Giữ nguyên `backend/.env`, database và các backup.
 2. Bật dịch vụ PostgreSQL. Không tạo lại database, không chép `.env.example` đè lên `.env`.
 3. Chỉ cài thư viện khi vừa nhận source hoặc dependency thay đổi: `npm.cmd install`.
 4. Chạy `npm.cmd start` và mở http://localhost:3000.
@@ -348,7 +348,7 @@ Muốn đưa các thay đổi lên GitHub, người quản lý cần clone repos
 
 ## 11. Các file quan trọng được giữ nguyên
 
-- `backend/.env` riêng của máy; `data.json` và toàn bộ `backend/backups/` phục vụ khôi phục.
+- `backend/.env` riêng của máy; toàn bộ `backend/backups/` phục vụ khôi phục.
 - `backend/src/database/001-initial.sql`, `002-operations.sql`, store, seed và script migration/import.
 - `backend/scripts/create-admin.js`, `create-staff.js`, `account-setup.js`.
 - Bộ test chính thức và các script chẩn đoán tái sử dụng đang được package/README tham chiếu.

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { migrate, normalize, save, load, createStore } from "./store.js";
+import { initialize } from "./seed.js";
 
 test("PostgreSQL schema/import preserves source and enforces foreign keys and unique seats", async () => {
   const pg = new PGlite();
@@ -24,11 +24,8 @@ test("PostgreSQL schema/import preserves source and enforces foreign keys and un
   try {
     await migrate(pool);
     await migrate(pool);
-    const raw = fs.readFileSync(
-      new URL("../../../data.json", import.meta.url),
-      "utf8",
-    );
-    const db = normalize(JSON.parse(raw));
+    const db = normalize(initialize(null));
+    const raw = JSON.stringify(db);
     await client.query("BEGIN");
     await save(client, db);
     await client.query("COMMIT");
@@ -38,10 +35,7 @@ test("PostgreSQL schema/import preserves source and enforces foreign keys and un
         imported[key].map((r) => r.id).sort(),
         db[key].map((r) => r.id).sort(),
       );
-    assert.equal(
-      fs.readFileSync(new URL("../../../data.json", import.meta.url), "utf8"),
-      raw,
-    );
+    assert.equal(JSON.stringify(db), raw);
     const show = imported.showtimes[0],
       seat = `${show.roomId}:A1`;
     db.users.push({

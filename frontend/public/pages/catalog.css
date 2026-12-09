@@ -500,6 +500,9 @@
 .movie-rating {
   right: 15px;
 }
+.movie-rating:empty {
+  display: none;
+}
 
 .movie-info {
   display: flex;

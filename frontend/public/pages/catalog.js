@@ -1,3 +1,14 @@
+const movieDuration = (movie) =>
+  movie.durationVerified === false
+    ? "Thời lượng đang cập nhật"
+    : `${movie.duration} phút`;
+const movieRating = (movie) =>
+  movie.ratingVerified === false ? "" : movie.rating;
+const movieRelease = (movie) =>
+  movie.releaseDate
+    ? new Date(`${movie.releaseDate}T00:00:00`).toLocaleDateString("vi-VN")
+    : null;
+
 async function home() {
   layout(
     '<section class="loading-grid" aria-label="Đang tải phim" aria-busy="true">' +
@@ -10,7 +21,7 @@ async function home() {
     .sort((a, b) => b.bookingCount - a.bookingCount);
   const lead = featured[0] || movies[0];
   layout(
-    `<div class="home-page"><section class="home-hero"><div class="home-hero-copy"><div class="home-kicker"><span class="home-dot"></span> CineVerse / Lịch chiếu</div><h1>Hẹn nhau<br><em>ở rạp phim.</em></h1><p>Phim hay, ghế đẹp và bắp nước đã sẵn sàng cho buổi hẹn của bạn.</p><button class="home-hero-action" id="explore">Xem phim đang chiếu <span aria-hidden="true">↗</span></button><div class="home-hero-foot">PHIM NỔI BẬT <span>01 / ${String(featured.length).padStart(2, "0")}</span></div></div><div class="home-feature" style="background-color:${esc(lead?.color || "#272b35")}">${lead?.poster ? `<img src="${esc(lead.poster)}" alt="Poster ${esc(lead.title)}">` : ""}<div class="home-feature-caption"><span>TRÊN MÀN ẢNH</span><strong>${esc(lead?.title || "CineVerse")}</strong></div></div></section><section class="movie-section" id="films"><div class="movie-section-head"><div><div class="home-kicker"><span class="home-dot"></span> Chọn bộ phim của bạn</div><h2>Danh sách phim<span class="movie-count">${String(movies.length).padStart(2, "0")}</span></h2></div><p>Chọn phim theo lịch chiếu và thể loại yêu thích</p></div><div class="movie-grid">${movies.map((m, i) => `<article class="movie-card"><div class="movie-poster" style="background-color:${esc(m.color || "#242832")}">${m.poster ? `<img src="${esc(m.poster)}" alt="Poster ${esc(m.title)}" loading="lazy">` : ""}<span class="movie-number">${String(i + 1).padStart(2, "0")}</span><span class="movie-rating">${esc(m.rating)}</span></div><div class="movie-info"><div class="movie-genre">${esc(m.genre)} <span>·</span> ${m.duration} phút</div><h3 title="${esc(m.title)}">${esc(m.title)}</h3><p>${esc(m.description)}</p><button class="movie-action" data-movie="${esc(m.id)}">${m.comingSoon ? "Xem thông tin" : "Xem lịch chiếu"} <span aria-hidden="true">↗</span></button></div></article>`).join("")}</div></section></div>`,
+    `<div class="home-page"><section class="home-hero"><div class="home-hero-copy"><div class="home-kicker"><span class="home-dot"></span> CineVerse / Lịch chiếu</div><h1>Hẹn nhau<br><em>ở rạp phim.</em></h1><p>Phim hay, ghế đẹp và bắp nước đã sẵn sàng cho buổi hẹn của bạn.</p><button class="home-hero-action" id="explore">Xem phim đang chiếu <span aria-hidden="true">↗</span></button><div class="home-hero-foot">PHIM NỔI BẬT <span>01 / ${String(featured.length).padStart(2, "0")}</span></div></div><div class="home-feature" style="background-color:${esc(lead?.color || "#272b35")}">${lead?.poster ? `<img src="${esc(lead.poster)}" alt="Poster ${esc(lead.title)}">` : ""}<div class="home-feature-caption"><span>TRÊN MÀN ẢNH</span><strong>${esc(lead?.title || "CineVerse")}</strong></div></div></section><section class="movie-section" id="films"><div class="movie-section-head"><div><div class="home-kicker"><span class="home-dot"></span> Chọn bộ phim của bạn</div><h2>Danh sách phim<span class="movie-count">${String(movies.length).padStart(2, "0")}</span></h2></div><p>Chọn phim theo lịch chiếu và thể loại yêu thích</p></div><div class="movie-grid">${movies.map((m, i) => `<article class="movie-card"><div class="movie-poster" style="background-color:${esc(m.color || "#242832")}"><img src="${esc(m.poster || "/assets/poster-fallback.svg")}" alt="Poster ${esc(m.title)}" loading="lazy"><span class="movie-number">${String(i + 1).padStart(2, "0")}</span><span class="movie-rating">${esc(movieRating(m))}</span></div><div class="movie-info"><div class="movie-genre">${esc(m.genre)} <span>·</span> ${movieDuration(m)}</div><h3 title="${esc(m.title)}">${esc(m.title)}</h3><p>${esc(m.description)}</p><button class="movie-action" data-movie="${esc(m.id)}">${m.comingSoon ? "Xem thông tin" : "Xem lịch chiếu"} <span aria-hidden="true">↗</span></button></div></article>`).join("")}</div></section></div>`,
   );
   // Tìm phim và lọc danh sách phim hot do CineVerse chọn.
   const hotMovies = featured
@@ -21,7 +32,7 @@ async function home() {
     .querySelector(".home-hero")
     .insertAdjacentHTML(
       "afterend",
-      `<section class="hot-section"><div class="hot-head"><div><span>ĐƯỢC QUAN TÂM</span><h2>Phim nổi bật</h2></div><div class="hot-arrows"><button id="hot-prev" aria-label="Cuộn phim sang trái">←</button><button id="hot-next" aria-label="Cuộn phim sang phải">→</button></div></div><div class="hot-track">${hotMovies.map((movie) => `<button class="hot-card" data-hot-movie="${esc(movie.id)}"><img src="${esc(movie.poster)}" alt="Poster ${esc(movie.title)}" loading="lazy"><span class="hot-card-info"><b>${esc(movie.title)}</b><small>${esc(movie.genre)} · ${esc(movie.rating)}</small></span></button>`).join("")}</div></section>`,
+      `<section class="hot-section"><div class="hot-head"><div><span>ĐƯỢC QUAN TÂM</span><h2>Phim nổi bật</h2></div><div class="hot-arrows"><button id="hot-prev" aria-label="Cuộn phim sang trái">←</button><button id="hot-next" aria-label="Cuộn phim sang phải">→</button></div></div><div class="hot-track">${hotMovies.map((movie) => `<button class="hot-card" data-hot-movie="${esc(movie.id)}"><img src="${esc(movie.poster)}" alt="Poster ${esc(movie.title)}" loading="lazy"><span class="hot-card-info"><b>${esc(movie.title)}</b><small>${esc(movie.genre)}${movieRating(movie) ? ` · ${esc(movieRating(movie))}` : ""}</small></span></button>`).join("")}</div></section>`,
     );
   document.querySelectorAll("[data-hot-movie]").forEach(
     (button) =>
@@ -171,11 +182,11 @@ async function moviePage() {
       trailer = "https://www.youtube-nocookie.com/embed/" + id;
   } catch {}
   layout(
-    `<section class="detail-hero"><img class="detail-backdrop" src="${esc(m.backdrop || m.poster || "/assets/poster-fallback.svg")}" alt=""><div class="detail-content"><img class="detail-poster" src="${esc(m.poster || "/assets/poster-fallback.svg")}" alt="Poster ${esc(m.title)}"><div><div class="eyebrow">CINEVERSE / ${m.comingSoon ? "SẮP CHIẾU" : "ĐANG CHIẾU"}</div><h1>${esc(m.title)}</h1><p class="detail-tags">${esc(m.rating)} · ${esc(m.genre)} · ${m.duration} phút</p><dl class="movie-facts">${[
+    `<section class="detail-hero"><img class="detail-backdrop" src="${esc(m.backdrop || m.poster || "/assets/poster-fallback.svg")}" alt=""><div class="detail-content"><img class="detail-poster" src="${esc(m.poster || "/assets/poster-fallback.svg")}" alt="Poster ${esc(m.title)}"><div><div class="eyebrow">CINEVERSE / ${m.comingSoon ? "SẮP CHIẾU" : "ĐANG CHIẾU"}</div><h1>${esc(m.title)}</h1><p class="detail-tags">${movieRating(m) ? `${esc(movieRating(m))} · ` : ""}${esc(m.genre)} · ${movieDuration(m)}</p><dl class="movie-facts">${[
       ["Đạo diễn", m.director],
       ["Diễn viên", Array.isArray(m.cast) ? m.cast.join(", ") : m.cast],
       ["Quốc gia", m.country],
-      ["Khởi chiếu", m.releaseDate],
+      ["Khởi chiếu", movieRelease(m)],
     ]
       .map(
         ([k, v]) =>

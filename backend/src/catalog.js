@@ -1,5 +1,7 @@
 // Dữ liệu minh họa dựa trên danh sách phim tháng 11/2026, không phải lịch chiếu thật của rạp.
-export const featuredMovies = [
+import { verifiedMovies } from "./catalog-verified.js";
+
+export const originalFeaturedMovies = [
   {
     id: "now1",
     title: "Ngày Con Còn Mẹ",
@@ -341,3 +343,18 @@ export const featuredMovies = [
     published: true,
   },
 ];
+
+export const featuredMovies = originalFeaturedMovies.map((movie) => ({
+  ...movie,
+  poster: "",
+  backdrop: null,
+  trailer: null,
+  description: "Nội dung phim đang được nhà phát hành cập nhật.",
+  director: null,
+  cast: [],
+  country: null,
+  releaseDate: null,
+  durationVerified: false,
+  ratingVerified: false,
+  ...verifiedMovies[movie.id],
+}));
